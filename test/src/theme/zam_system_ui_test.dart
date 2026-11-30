@@ -16,23 +16,23 @@ Future<SystemUiOverlayStyle?> _appliedStyle(WidgetTester tester) async {
 
 void main() {
   // A style no test expects, so a frame that applies nothing fails.
-  setUp(
-    () => SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark),
-  );
+  setUp(() => SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark));
 
-  for (final (name, mode, theme, icons) in [
-    ('light', ZamThemeMode.light, testTheme, Brightness.dark),
-    ('dark', ZamThemeMode.dark, testTheme, Brightness.light),
+  for (final (name, mode, theme, brightness, icons) in [
+    ('light', ZamThemeMode.light, testTheme, Brightness.light, Brightness.dark),
+    ('dark', ZamThemeMode.dark, testTheme, Brightness.dark, Brightness.light),
     (
       'OLED',
       ZamThemeMode.dark,
       testTheme.copyWith(oled: true),
+      Brightness.dark,
       Brightness.light,
     ),
   ]) {
     for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
-      testWidgets('ZamApp sets transparent bars with ${icons.name} icons on a '
-          '$name theme on ${platform.name}', (tester) async {
+      testWidgets('ZamApp sets a transparent status bar, a page-colored '
+          'navigation bar and ${icons.name} icons on a $name theme on '
+          '${platform.name}', (tester) async {
         await tester.pumpWidget(
           ZamApp(theme: theme, themeMode: mode, home: const SizedBox.expand()),
         );
@@ -47,10 +47,16 @@ void main() {
           style.statusBarBrightness,
           icons == Brightness.dark ? Brightness.light : Brightness.dark,
         );
-        // Only Android has a navigation bar the app styles.
+        // Only Android has a navigation bar the app styles. Below Android 15
+        // it is opaque in the page background, so the window background
+        // from styles.xml never shows behind the icons.
         if (platform == TargetPlatform.android) {
+          final background = theme.palette(brightness).background;
+          expect(background.a, 1);
           expect(style.systemNavigationBarIconBrightness, icons);
-          expect(style.systemNavigationBarColor, const Color(0x00000000));
+          expect(style.systemNavigationBarColor, background);
+          expect(style.systemNavigationBarDividerColor, background);
+          expect(style.systemNavigationBarContrastEnforced, isNull);
         }
       }, variant: TargetPlatformVariant.only(platform));
     }

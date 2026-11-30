@@ -10,8 +10,9 @@ part of '../components.dart';
 ///   title and message. Two actions share a row split by a hairline, and more
 ///   actions, or labels that do not fit half the width, stack.
 /// * Android: a Material 3 dialog, with a leading-aligned title and message
-///   and the actions at the trailing edge. They wrap below one another when
-///   they do not fit on one line.
+///   and the actions at the trailing edge. With an [icon], the icon and the
+///   title are centered and the message stays leading-aligned. The actions
+///   wrap below one another when they do not fit on one line.
 ///
 /// List [actions] with the cancel or dismissive action first. It then sits on
 /// the leading side of a row, and at the bottom of an iOS stack. Use
@@ -112,18 +113,23 @@ class ZamDialog extends StatelessWidget {
     final palette = context.zamPalette;
     final ios = theme.platform == ZamPlatform.ios;
     final pad = theme.metrics.dialogPadding;
-    // M3 centers the title and the message under an icon.
-    final centered = ios || icon != null;
-    final textAlign = centered ? TextAlign.center : TextAlign.start;
+    // iOS centers the whole alert. M3 centers the icon and the title under
+    // it, and keeps the supporting text at the leading edge.
+    final titleAlign = ios || icon != null ? TextAlign.center : TextAlign.start;
+    final messageAlign = ios ? TextAlign.center : TextAlign.start;
 
     final header = Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: centered
+      // On Android each line spans the width, so its alignment decides where
+      // its text sits.
+      crossAxisAlignment: ios
           ? CrossAxisAlignment.center
-          : CrossAxisAlignment.start,
+          : CrossAxisAlignment.stretch,
       children: [
         if (icon != null) ...[
-          _ZamDialogIcon(icon: icon!, destructive: destructive),
+          Center(
+            child: _ZamDialogIcon(icon: icon!, destructive: destructive),
+          ),
           SizedBox(height: ios ? theme.spacing(3) : theme.spacing.md),
         ],
         Semantics(
@@ -131,7 +137,7 @@ class ZamDialog extends StatelessWidget {
           child: _ZamWholeWords(
             child: Text(
               title,
-              textAlign: textAlign,
+              textAlign: titleAlign,
               style: ios
                   ? theme.typography.headline(context)
                   : theme.typography.title(context),
@@ -144,7 +150,7 @@ class ZamDialog extends StatelessWidget {
         _ZamWholeWords(
           child: Text(
             message,
-            textAlign: textAlign,
+            textAlign: messageAlign,
             style: ios
                 ? theme.typography.footnote(
                     context,
