@@ -80,7 +80,7 @@ dependencies:
   zam_ui:
     git:
       url: https://github.com/mikezamayias/zam_ui.git
-      ref: v0.5.1
+      ref: v0.5.2
 ```
 
 `zam_ui` is not on pub.dev. Install it from git with a version tag.
@@ -252,6 +252,17 @@ final gold = context.zamExtension<BrandTokens>()?.gold;
 `ZamThemeData(extensions: ...)` takes at most one extension per type, and `copyWith(extensions: ...)` replaces the whole set.
 `ZamThemeData.extension<T>()` and `context.zamExtension<T>()` return null when the theme has no extension of that type.
 Override `==` and `hashCode` so a theme with equal tokens counts as unchanged.
+
+## Upgrading from 0.5.1
+
+No API was added, removed or renamed.
+These behave differently:
+
+- `ZamDialogAction` labels lower the text scale only as far as their widest word fits, as `ZamDialog` titles and messages do, so an app's own fitting around them can go.
+- The iOS `ZamNavigationBar` draws its shadow only outside the capsule, so the capsule's fill and highlight no longer darken under it.
+  The active label and icon reach 4.5:1 on the drawn pixels, and their color can move by a step for some accents.
+
+`ZamScreenHeader.subtitle` already sets a subtitle under the title on both platforms, inside the Android bar, so an app that draws its own subtitle below the header can pass it there instead.
 
 ## Upgrading from 0.5.0
 

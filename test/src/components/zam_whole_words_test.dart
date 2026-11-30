@@ -1,7 +1,4 @@
-import 'dart:io';
-
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zam_ui/zam_ui.dart';
@@ -19,6 +16,8 @@ const _tileTitle = 'Συγχρονισμός';
 const _tileSubtitle = 'καταχώρισης';
 const _dialogTitle = 'Επιβεβαίωση';
 const _dialogMessage = 'Αποσυνδεθήκατε επιτυχώς';
+const _cancelAction = 'Ακύρωση';
+const _deleteAction = 'Διαγραφή καταχώρισης';
 const _toastTitle = 'Αποθηκεύτηκε';
 const _toastDescription = 'Συγχρονίστηκαν';
 
@@ -64,18 +63,6 @@ Future<BuildContext> _pump(
     theme: theme ?? testTheme.copyWith(platform: platform),
   );
   return context;
-}
-
-Future<void> _loadOpenRunde() async {
-  TestWidgetsFlutterBinding.ensureInitialized();
-  final loader = FontLoader(ZamTypographyTokens.openRunde);
-  for (final face in ['Regular', 'Semibold']) {
-    final bytes = File(
-      'assets/fonts/open_runde/OpenRunde-$face.otf',
-    ).readAsBytesSync();
-    loader.addFont(Future.value(ByteData.sublistView(bytes)));
-  }
-  await loader.load();
 }
 
 void main() {
@@ -135,6 +122,44 @@ void main() {
 
           _expectWholeWords(tester, _dialogTitle);
           _expectWholeWords(tester, _dialogMessage);
+        });
+
+        testWidgets('dialog actions', (tester) async {
+          final context = await _pump(
+            tester,
+            platform: platform,
+            textScale: textScale,
+          );
+          showZamDialog<void>(
+            context: context,
+            builder: (_) => ZamDialog(
+              title: _dialogTitle,
+              message: _dialogMessage,
+              actions: [
+                ZamDialogAction(label: _cancelAction, onPressed: () {}),
+                ZamDialogAction(
+                  label: _deleteAction,
+                  destructive: true,
+                  onPressed: () {},
+                ),
+              ],
+            ),
+          ).ignore();
+          await tester.pumpAndSettle();
+
+          expect(tester.takeException(), isNull);
+          _expectWholeWords(tester, _cancelAction);
+          _expectWholeWords(tester, _deleteAction);
+          final cancel = tester.getRect(find.text(_cancelAction));
+          final delete = tester.getRect(find.text(_deleteAction));
+          // Labels that do not fit half the row stack, the cancel action at
+          // the bottom under the iOS rules, and below the other one where
+          // M3 wraps them.
+          if (platform == ZamPlatform.ios) {
+            expect(cancel.top, greaterThanOrEqualTo(delete.bottom));
+          } else {
+            expect(cancel.top, isNot(delete.top));
+          }
         });
 
         testWidgets('toasts', (tester) async {
@@ -238,7 +263,7 @@ void main() {
     // Healpen's Greek tabs on a 375 wide iPhone, in Open Runde.
     const labels = ['Γραφή', 'Ανάλυση', 'Ιστορικό', 'Ρυθμίσεις'];
 
-    setUpAll(_loadOpenRunde);
+    setUpAll(loadOpenRunde);
 
     Future<void> pumpBar(WidgetTester tester) async {
       await _pump(

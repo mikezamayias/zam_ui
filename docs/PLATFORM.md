@@ -1,6 +1,6 @@
 # Platform rules
 
-This file describes the platform-adaptive release, zam_ui 0.5.1, as built.
+This file describes the platform-adaptive release, zam_ui 0.5.2, as built.
 It states what stays the same on every platform, what adapts, the values each platform uses and where each value comes from.
 
 ## Identity and platform
@@ -232,6 +232,10 @@ Tap targets come from `context.zam.metrics.minTapTarget`, and every widget lays 
 When `ZamSurfaceColors.primaryText` is null, zam_ui moves the primary color's OKLCH lightness just far enough to reach 4.5:1 on both, keeping its hue, with `ZamOklchColor.withContrast`.
 A primary that already reaches 4.5:1 is used as it is, and an explicit `primaryText` is never changed.
 The active iOS navigation label and icon sit on the translucent capsule taken over the page background, and on the highlight while it is behind them, so `ZamNavigationBar` moves `primaryText` the same way to reach 4.5:1 on both.
+It takes each blend as the 8-bit color the screen holds, so the ratio holds on the drawn pixels.
+The capsule's shadow is drawn only outside the capsule, as iOS draws its tab bar's, so it never shows through the translucent fill.
+In 0.5.1 it did, and Healpen measured its pastel teal label at 4.41:1 on the device's pixels.
+`test/src/components/zam_navigation_bar_pixels_test.dart` reads the rendered highlight with Open Runde loaded and checks 4.5:1 in light, dark and OLED.
 
 Framed text fields, select triggers, search fields and filter pills edge in `palette.mutedControl`, the role the checkbox and the switch already use.
 It defaults to `mutedForeground`, which reaches 4.8:1 on the light background and card, 4.4:1 on light `muted`, 6.9:1 or more on the dark and OLED background and card, and 5.8:1 on dark `muted`.
@@ -248,7 +252,7 @@ A pastel accent in a dark theme took the white thumb to 1.4:1 to 2.5:1 in 0.5.0,
 A hairline thumb edge was not used, because the same pastels as an unchanged `primaryControl` in light mode left the track itself at 1.4:1 to 2.5:1 on the page, which only a derived track fixes, and the thumb keeps its platform look.
 
 Kit text keeps its words whole at large text sizes.
-`ZamDialog` titles and messages, toast titles and `Text` descriptions, `ZamListTile` titles and subtitles, and `ZamSectionHeader` and `ZamScreenHeader` titles and subtitles follow the system text size only as far as their widest word fits their width.
+`ZamDialog` titles, messages and `ZamDialogAction` labels, toast titles and `Text` descriptions, `ZamListTile` titles and subtitles, and `ZamSectionHeader` and `ZamScreenHeader` titles and subtitles follow the system text size only as far as their widest word fits their width.
 Each lowers the scale for that text alone, one hundredth at a time, and never below the default size, where a word that still does not fit wraps.
 The widest word is the widest run the text engine cannot break, so the fit holds in every script.
 `ZamNavigationBar` labels count as one word, so a label shrinks to fit its slot, down to the default size, before it ends in an ellipsis, and the long-press tooltip shows it at the full text size.
@@ -267,11 +271,13 @@ Everything not listed stays zam_ui's own on both.
   The body's `MediaQuery` bottom padding is then the bar's height, so a `ListView` or a scrolling `ZamScreen` ends clear of the bar.
   Only iOS scrolls to the top on a status bar tap.
 - `ZamNavigationBar` with `ZamNavigationDestination`s: on iOS a translucent, blurred capsule floats 16 from the screen edges, 50 tall, with 30 icons and a faint highlight that slides behind the active tab.
+  Its shadow falls only outside the capsule.
   On Android a full-width 80-tall bar on the card color has the M3 pill indicator (64 x 32, `material/navigation_bar.dart` `_kIndicatorWidth`, `_kIndicatorHeight`) in a soft accent tint behind the active icon, with 24 icons.
   On both the active destination shows in the accent and SemiBold, at 4.5:1 on what it sits on, labels use `caption` up to 1.3x text and shrink to fit their slot, and a long press shows the full label.
 - `ZamScreenHeader`: on iOS a 44 top bar with a back chevron and label, then the title as a leading large title in the room up to 96, with 32 icons.
   On Android a 64 M3 top app bar with a back arrow and the title leading in the `title` role, with 24 icons.
   zam_ui does not draw the M3 152 large top bar, because its Android header keeps the title in the bar.
+  An optional `subtitle` in the muted `subhead` role sits 2 under the title text at the title's start inset, under the large title on iOS and in the bar on Android, which grows to hold both.
 - `ZamSectionHeader`: a small muted header above a grouped list, in `footnote` on iOS and `label` on Android, with 16 above and 6 or 8 below.
   It is not a card, dialog or sheet title, which use the `headline` or `title` role.
 - `ZamListTile`: on iOS rows are 44, or 48 with a subtitle, with `listRowPadding`, a 30 leading slot and a chevron on a tappable row without a trailing widget.
@@ -299,6 +305,7 @@ Everything not listed stays zam_ui's own on both.
 - `ZamSelect`: the trigger matches a framed text field, and the options open in a list below it, or above it without room, on both.
 - `ZamDialog` with `ZamDialogAction`s, on `ZamDialogSurface`: on iOS a 270-wide alert with radius 14, padding 20, centered text and 45-tall actions, side by side split by a hairline or stacked.
   On Android a 280 to 560 wide dialog with radius 28, padding 24, leading text and 40-tall text actions at the trailing edge in a 48 hit area.
+  On iOS the actions stack when a label at the system text size does not fit half the row, and then each label keeps its words whole in the full width.
 - `showZamSheet`: on iOS top radius 12 with a 36 x 5 grabber 5 below the edge in a 15 band, and no width cap.
   On Android top radius 28 with a 32 x 4 handle in a 48 row and a 640 maximum width.
 - `showZamDialog` and `showZamSheet` dim the screen with `modalBarrierColor` for the active brightness unless the app passes `barrierColor`.
