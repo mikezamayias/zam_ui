@@ -155,10 +155,11 @@ void main() {
       expect(line.left, box.left);
     });
 
-    testWidgets('ZamListTile divider indent is on the start side', (
+    testWidgets('ZamListTile divider indent is on the start side on iOS', (
       tester,
     ) async {
       await tester.pumpApp(
+        theme: testTheme.copyWith(platform: ZamPlatform.ios),
         const Directionality(
           textDirection: TextDirection.rtl,
           child: Align(

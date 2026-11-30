@@ -179,6 +179,34 @@ Widget listTileDividerPreview() => _themed(
   ),
 );
 
+@Preview(name: 'List Group', group: 'Data')
+Widget listGroupPreview() => _themed(
+  Padding(
+    padding: wellnessPreset.light.insets.card,
+    child: ZamListGroup(
+      children: [
+        ZamListTile(
+          title: 'Privacy',
+          leading: const Icon(successIcon),
+          semanticLabel: 'Privacy',
+          onTap: () {},
+        ),
+        const ZamListTile(
+          title: 'Language',
+          leading: Icon(infoIcon),
+          trailing: Text('English'),
+        ),
+        ZamListTile(
+          title: 'Notifications',
+          subtitle: 'Push and email alerts',
+          semanticLabel: 'Notifications',
+          onTap: () {},
+        ),
+      ],
+    ),
+  ),
+);
+
 // -- Search --
 
 @Preview(name: 'Search Field', group: 'Inputs')

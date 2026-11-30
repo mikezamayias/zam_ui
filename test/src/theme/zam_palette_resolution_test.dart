@@ -363,9 +363,11 @@ void main() {
       expect(dark, isNot(oled));
     });
 
-    test('drives the toast surfaces', () {
-      Color background(ZamThemeData theme, Brightness brightness) =>
-          theme.toastStyle(brightness, ZamToastVariant.info).background;
+    test('drives the tinted iOS toast surfaces', () {
+      Color background(ZamThemeData theme, Brightness brightness) => theme
+          .copyWith(platform: ZamPlatform.ios)
+          .toastStyle(brightness, ZamToastVariant.info)
+          .background;
 
       expect(
         background(oled, Brightness.dark),
