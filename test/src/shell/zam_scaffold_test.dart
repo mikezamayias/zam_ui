@@ -316,6 +316,33 @@ void main() {
       }),
     );
 
+    testWidgets('follows a pinned platform over the target platform', (
+      tester,
+    ) async {
+      await setStatusBar(tester);
+      await tester.pumpApp(
+        list('row', primary: true),
+        theme: testTheme.copyWith(platform: ZamPlatform.ios),
+      );
+      controllers.last.jumpTo(800);
+      await tester.pump();
+
+      await _sendStatusBarTap(tester);
+      await tester.pumpAndSettle();
+      expect(controllers.last.offset, 0);
+
+      await tester.pumpApp(
+        list('row', primary: true),
+        theme: testTheme.copyWith(platform: ZamPlatform.android),
+      );
+      controllers.last.jumpTo(800);
+      await tester.pump();
+
+      await _sendStatusBarTap(tester);
+      await tester.pumpAndSettle();
+      expect(controllers.last.offset, 800);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
     testWidgets('only the foreground page scrolls', (tester) async {
       await setStatusBar(tester);
       final navigatorKey = GlobalKey<NavigatorState>();

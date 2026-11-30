@@ -81,7 +81,7 @@ void main() {
       final copy = testTheme.copyWith();
 
       expect(copy.colors, same(testTheme.colors));
-      expect(copy.typography, same(testTheme.typography));
+      expect(copy.typography, testTheme.typography);
       expect(copy.icons, same(testTheme.icons));
       expect(copy.spacing, same(testTheme.spacing));
       expect(copy.radius, same(testTheme.radius));
@@ -99,7 +99,7 @@ void main() {
 
       expect(copy.colors, same(newColors));
       expect(copy.colors.primary, const Color(0xFF5FA88E));
-      expect(copy.typography, same(testTheme.typography));
+      expect(copy.typography, testTheme.typography);
     });
 
     test('copyWith recomputes derived insets and sizes', () {

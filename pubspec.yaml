@@ -18,3 +18,14 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   very_good_analysis: ^10.0.0
+
+flutter:
+  # Open Runde (SIL Open Font License 1.1, assets/fonts/open_runde/OFL.txt).
+  # Apps get it as `packages/zam_ui/Open Runde` without declaring it.
+  fonts:
+    - family: Open Runde
+      fonts:
+        - asset: assets/fonts/open_runde/OpenRunde-Regular.otf
+          weight: 400
+        - asset: assets/fonts/open_runde/OpenRunde-Semibold.otf
+          weight: 600

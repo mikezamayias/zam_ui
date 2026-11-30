@@ -30,7 +30,8 @@ ShadThemeData _v030ShadThemeData(
     brightness: brightness,
     radius: theme.radius.lg,
     spacing: theme.spacing.toShadSpacing(),
-    textTheme: ShadTextTheme(family: theme.typography.fontFamily),
+    textTheme: theme.typography.toShadTextTheme(),
+    style: theme.typography.toShadStyle(),
     destructiveButtonTheme: ShadButtonTheme(
       backgroundColor: tone.destructive,
       hoverBackgroundColor: destructiveHover,

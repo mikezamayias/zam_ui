@@ -58,7 +58,7 @@ class ZamToastContent extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: theme.typography.title(
+                    style: theme.typography.headline(
                       context,
                       color: style.foreground,
                     ),
@@ -66,7 +66,7 @@ class ZamToastContent extends StatelessWidget {
                   if (description != null) ...[
                     SizedBox(height: theme.spacing.xs),
                     DefaultTextStyle(
-                      style: theme.typography.bodySmall(
+                      style: theme.typography.subhead(
                         context,
                         color: style.subtleForeground,
                       ),

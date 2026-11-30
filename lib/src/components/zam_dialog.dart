@@ -109,7 +109,7 @@ class ZamDialog extends StatelessWidget {
         actionsAxis: Axis.vertical,
         actionsVerticalDirection: VerticalDirection.up,
         title: icon == null
-            ? Text(title, style: theme.typography.title(context))
+            ? Text(title, style: theme.typography.headline(context))
             : Row(
                 children: [
                   Container(

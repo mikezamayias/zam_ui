@@ -14,7 +14,7 @@ part of '../shell.dart';
 /// * With a [bottomBar], the body's [MediaQuery] has the bottom padding
 ///   removed and the bar receives it. The bar's [MediaQuery] has the top
 ///   padding removed.
-/// * On iOS and macOS a tap on the status bar scrolls the
+/// * Under the iOS rules of [ZamPlatform] a tap on the status bar scrolls the
 ///   [PrimaryScrollController] of the enclosing route to the top.
 ///
 /// It adds no semantics node and no text style, so the root
@@ -86,13 +86,9 @@ class ZamScaffold extends StatelessWidget {
       child: content,
     );
 
-    final handlesStatusBarTap = switch (defaultTargetPlatform) {
-      TargetPlatform.iOS || TargetPlatform.macOS => true,
-      TargetPlatform.android ||
-      TargetPlatform.fuchsia ||
-      TargetPlatform.linux ||
-      TargetPlatform.windows => false,
-    };
+    final handlesStatusBarTap =
+        (ZamTheme.maybeOf(context)?.platform ?? ZamPlatform.current) ==
+        ZamPlatform.ios;
     if (handlesStatusBarTap) {
       content = Stack(
         fit: StackFit.expand,

@@ -29,10 +29,10 @@ class ZamSectionHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: theme.typography.title(context)),
+              Text(title, style: theme.typography.headline(context)),
               if (subtitle != null) ...[
                 SizedBox(height: theme.spacing(0.5)),
-                Text(subtitle!, style: theme.typography.bodySmall(context)),
+                Text(subtitle!, style: theme.typography.subhead(context)),
               ],
             ],
           ),

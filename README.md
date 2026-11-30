@@ -7,7 +7,7 @@
 A token and theme layer over shad, plus the components Zam apps share.
 
 `zam_ui` provides configurable design tokens, shad theme generation, and
-small reusable UI primitives. Apps own their fonts, icon package, routing, state
+small reusable UI primitives. `zam_ui` ships its font, Open Runde. Apps own their icon package, routing, state
 management, and brand presets.
 
 ## Direction in 0.4.0
@@ -96,10 +96,6 @@ dependencies:
 ```dart
 final ui = ZamThemeData(
   colors: ZamColorTokens.fromSeed(primary: brandColor),
-  typography: const ZamTypographyTokens(
-    fontFamily: 'Inter',
-    monoFontFamily: 'JetBrains Mono',
-  ),
   icons: ZamIconSet(
     info: MyIcons.info,
     success: MyIcons.check,
@@ -165,31 +161,10 @@ Such an app adds `shad: ">=1.0.2 <1.1.0"` to its own `pubspec.yaml`.
 
 ### Fonts
 
-`zam_ui` only consumes font family names through `ZamTypographyTokens`. Each
-app is responsible for loading or registering those fonts before using them,
-usually in the app's own `pubspec.yaml`:
-
-```yaml
-flutter:
-  fonts:
-    - family: Inter
-      fonts:
-        - asset: assets/fonts/Inter-Regular.ttf
-        - asset: assets/fonts/Inter-SemiBold.ttf
-          weight: 600
-    - family: JetBrains Mono
-      fonts:
-        - asset: assets/fonts/JetBrainsMono-Regular.ttf
-```
-
-Then reference the family names from the app preset:
-
-```dart
-typography: const ZamTypographyTokens(
-  fontFamily: 'Inter',
-  monoFontFamily: 'JetBrains Mono',
-),
-```
+`zam_ui` declares Open Runde in its own `pubspec.yaml`, in Regular (400) and SemiBold (600), and every type role uses it.
+Apps declare no font.
+Open Runde is licensed under the SIL Open Font License 1.1, in `assets/fonts/open_runde/OFL.txt`.
+The type scale and the platform rules are in [docs/PLATFORM.md](docs/PLATFORM.md).
 
 ### Brand Presets
 
@@ -206,10 +181,6 @@ class MyAppPreset implements ZamPreset {
   @override
   ZamThemeData get light => ZamThemeData(
     colors: ZamColorTokens.fromSeed(primary: brandColor),
-    typography: const ZamTypographyTokens(
-      fontFamily: 'Inter',
-      monoFontFamily: 'JetBrains Mono',
-    ),
     icons: myIcons,
   );
 

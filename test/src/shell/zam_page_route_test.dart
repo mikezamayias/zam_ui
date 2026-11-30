@@ -614,6 +614,38 @@ void main() {
       expect(find.text('next'), findsNothing);
     }, variant: _ios);
   });
+
+  group('ZamPageRoute platform override', () {
+    for (final (platform, duration) in [
+      (ZamPlatform.ios, const Duration(milliseconds: 500)),
+      (ZamPlatform.android, const Duration(milliseconds: 450)),
+    ]) {
+      testWidgets(
+        'follows a pinned ${platform.name} theme',
+        (tester) async {
+          await tester.pumpWidget(
+            ZamApp(
+              theme: testTheme.copyWith(platform: platform),
+              themeMode: ZamThemeMode.light,
+              navigatorKey: navigatorKey,
+              home: _page('home'),
+            ),
+          );
+          final route = ZamPageRoute<void>(builder: (_) => _page('next'));
+          navigator().push(route);
+          await tester.pumpAndSettle();
+
+          expect(route.transitionDuration, duration);
+          expect(route.barrierColor != null, platform == ZamPlatform.ios);
+        },
+        variant: TargetPlatformVariant.only(
+          platform == ZamPlatform.ios
+              ? TargetPlatform.android
+              : TargetPlatform.iOS,
+        ),
+      );
+    }
+  });
 }
 
 // The page's root widget, found from its label.

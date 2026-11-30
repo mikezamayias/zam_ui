@@ -71,7 +71,7 @@ class ZamListTile extends StatelessWidget {
                   SizedBox(height: theme.spacing(0.5)),
                   Text(
                     subtitle!,
-                    style: theme.typography.bodySmall(
+                    style: theme.typography.subhead(
                       context,
                       color: scheme.mutedForeground,
                     ),

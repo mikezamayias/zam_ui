@@ -30,11 +30,11 @@ class ZamStatTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: theme.typography.monoCaps(context)),
+          Text(label, style: theme.typography.caption(context)),
           SizedBox(height: theme.spacing.xs),
           Text(
             value,
-            style: theme.typography.title(
+            style: theme.typography.headline(
               context,
               color: valueColor ?? scheme.foreground,
             ),

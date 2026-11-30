@@ -90,14 +90,14 @@ class ZamScreenHeader extends StatelessWidget {
                     Text(
                       title,
                       style: compact
-                          ? theme.typography.emptyTitle(context)
-                          : theme.typography.screenTitle(context),
+                          ? theme.typography.title(context)
+                          : theme.typography.largeTitle(context),
                     ),
                     if (subtitle != null) ...[
                       SizedBox(height: theme.spacing(0.5)),
                       Text(
                         subtitle!,
-                        style: theme.typography.bodySmall(context),
+                        style: theme.typography.subhead(context),
                       ),
                     ],
                   ],

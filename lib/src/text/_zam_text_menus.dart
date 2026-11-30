@@ -66,7 +66,7 @@ Widget _zamContextMenu(
 
   // The iOS handles carry a ball above the start and below the end of the
   // selection, and the Android teardrops hang below it.
-  final iosStyle = ZamTextSelectionControls._iosStyle;
+  final iosStyle = _zamPlatformOf(context) == ZamPlatform.ios;
   const ballGap = _kIosHandleRadius * 2;
   final gapAbove = iosStyle ? ballGap : _kAndroidHandleSize / 2;
   final gapBelow = iosStyle ? ballGap : _kAndroidHandleSize + ballGap / 3;

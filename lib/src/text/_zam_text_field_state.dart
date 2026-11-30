@@ -127,8 +127,10 @@ class _ZamTextFieldState extends State<ZamTextField> {
       scrollPadding: widget.scrollPadding,
       scrollController: widget.scrollController,
       scrollPhysics: widget.scrollPhysics,
-      selectionControls: _zamTextSelectionControls,
-      magnifierConfiguration: _zamMagnifierConfiguration(),
+      selectionControls: _zamSelectionControlsOf(context),
+      magnifierConfiguration: _zamMagnifierConfiguration(
+        _zamPlatformOf(context),
+      ),
       contextMenuBuilder: _zamEditableTextContextMenu,
     );
 

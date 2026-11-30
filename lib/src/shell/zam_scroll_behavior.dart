@@ -6,9 +6,20 @@ part of '../shell.dart';
 /// macOS, a clamp on Android. Vertical scrollables get a [ZamScrollbar] on
 /// every platform except Android and Fuchsia, where the platform shows none.
 /// Horizontal scrollables get no scrollbar.
+///
+/// A [ZamThemeData.platformOverride] above the scrollable replaces the
+/// platform: iOS rules scroll as on iOS, Android rules as on Android.
 class ZamScrollBehavior extends ScrollBehavior {
   /// Creates the default Zam scroll behavior.
   const ZamScrollBehavior();
+
+  @override
+  TargetPlatform getPlatform(BuildContext context) =>
+      switch (ZamTheme.maybeOf(context)?.platformOverride) {
+        ZamPlatform.ios => TargetPlatform.iOS,
+        ZamPlatform.android => TargetPlatform.android,
+        null => super.getPlatform(context),
+      };
 
   @override
   Widget buildScrollbar(
