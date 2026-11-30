@@ -169,14 +169,16 @@ class ZamListTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(title, style: bodyStyle),
+                  _ZamWholeWords(child: Text(title, style: bodyStyle)),
                   if (subtitle != null) ...[
                     SizedBox(height: theme.spacing(0.5)),
-                    Text(
-                      subtitle!,
-                      style: theme.typography.subhead(
-                        context,
-                        color: scheme.mutedForeground,
+                    _ZamWholeWords(
+                      child: Text(
+                        subtitle!,
+                        style: theme.typography.subhead(
+                          context,
+                          color: scheme.mutedForeground,
+                        ),
                       ),
                     ),
                   ],

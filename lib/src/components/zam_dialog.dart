@@ -128,29 +128,33 @@ class ZamDialog extends StatelessWidget {
         ],
         Semantics(
           header: true,
-          child: Text(
-            title,
-            textAlign: textAlign,
-            style: ios
-                ? theme.typography.headline(context)
-                : theme.typography.title(context),
+          child: _ZamWholeWords(
+            child: Text(
+              title,
+              textAlign: textAlign,
+              style: ios
+                  ? theme.typography.headline(context)
+                  : theme.typography.title(context),
+            ),
           ),
         ),
         // cupertino/dialog.dart leaves 2 between the title and the message,
         // and material/dialog.dart 16.
         SizedBox(height: ios ? theme.spacing(0.5) : theme.spacing.md),
-        Text(
-          message,
-          textAlign: textAlign,
-          style: ios
-              ? theme.typography.footnote(
-                  context,
-                  color: palette.cardForeground,
-                )
-              : theme.typography.body(
-                  context,
-                  color: palette.mutedForeground,
-                ),
+        _ZamWholeWords(
+          child: Text(
+            message,
+            textAlign: textAlign,
+            style: ios
+                ? theme.typography.footnote(
+                    context,
+                    color: palette.cardForeground,
+                  )
+                : theme.typography.body(
+                    context,
+                    color: palette.mutedForeground,
+                  ),
+          ),
         ),
       ],
     );

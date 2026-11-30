@@ -403,4 +403,31 @@ void main() {
       expect(withSearch.hashCode, isNot(base.hashCode));
     });
   });
+
+  group('ZamSearchField tap target', () {
+    for (final (platform, guideline) in [
+      (ZamPlatform.ios, iOSTapTargetGuideline),
+      (ZamPlatform.android, androidTapTargetGuideline),
+    ]) {
+      testWidgets('the field node covers the whole field on '
+          '${platform.name}', (tester) async {
+        final handle = tester.ensureSemantics();
+        await _pump(
+          tester,
+          _field(controller: TextEditingController(text: 'skills')),
+          theme: testTheme.copyWith(platform: platform),
+        );
+
+        final node = tester.getSemantics(find.byType(ZamTextField));
+        final minTapTarget = ZamPlatformMetrics.of(platform).minTapTarget;
+        expect(node.rect.height, greaterThanOrEqualTo(minTapTarget));
+        expect(
+          node.rect.width,
+          closeTo(tester.getSize(find.byType(ZamSearchField)).width, 0.01),
+        );
+        await expectLater(tester, meetsGuideline(guideline));
+        handle.dispose();
+      });
+    }
+  });
 }

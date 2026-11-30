@@ -149,10 +149,14 @@ class _ZamSearchFieldState extends State<ZamSearchField> {
                 alignment: Alignment.center,
                 children: [
                   // The hit area is at least the minimum tap target tall,
-                  // with the box centred in it.
-                  ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: minTapTarget),
-                    child: Center(heightFactor: 1, child: box),
+                  // with the box centred in it. The field's node covers it
+                  // all, not only its line of text, so screen readers get a
+                  // full tap target, as a framed ZamTextField does.
+                  MergeSemantics(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: minTapTarget),
+                      child: Center(heightFactor: 1, child: box),
+                    ),
                   ),
                   if (showClear)
                     PositionedDirectional(

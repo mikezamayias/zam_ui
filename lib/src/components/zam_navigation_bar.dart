@@ -37,14 +37,15 @@ const double _kLabelMaxTextScale = 1.3;
 ///   a soft tint of the accent behind the active icon.
 ///
 /// The active destination shows in the accent and in SemiBold on both, at
-/// 4.5:1 on the iOS highlight and on the Android bar, so
+/// 4.5:1 on the iOS capsule and its highlight and on the Android bar, so
 /// the selection never rests on the highlight or the indicator alone. The
 /// highlight and the indicator move in under 300 ms, and at once when the
 /// platform asks to reduce motion.
 ///
-/// Labels stay on one line and end in an ellipsis where they do not fit. They
-/// follow the system text size up to 1.3, and a long press or a hover shows
-/// the full label.
+/// Labels stay on one line. They follow the system text size up to 1.3, and
+/// only as far as the label still fits its slot, never below the default
+/// size, where a label that still does not fit ends in an ellipsis. A long
+/// press or a hover shows the full label at the full text size.
 ///
 /// Place it in [ZamScaffold.bottomBar], which hands it the bottom padding.
 class ZamNavigationBar extends StatelessWidget {
@@ -206,10 +207,12 @@ class ZamNavigationBar extends StatelessWidget {
   }
 }
 
-/// The accent on the iOS highlight, which is lighter than the card in dark
-/// mode and darker in light mode, moved to keep 4.5:1 on it. The capsule's
-/// translucent card is taken over the page background.
-Color _onHighlight(ZamThemeData theme, ZamPalette palette) {
+/// The accent on the iOS capsule, moved to keep 4.5:1 both on the capsule
+/// and on the highlight, which is lighter than the capsule in dark mode and
+/// darker in light mode. The label sits on the bare capsule while the
+/// highlight slides. The capsule's translucent card is taken over the page
+/// background.
+Color _onCapsule(ZamThemeData theme, ZamPalette palette) {
   final opacities = theme.opacities;
   final capsule = Color.alphaBlend(
     opacities.apply(palette.card, opacities.high),
@@ -221,7 +224,7 @@ Color _onHighlight(ZamThemeData theme, ZamPalette palette) {
   );
   return ZamOklchColor.withContrast(
     palette.primaryText,
-    surfaces: [highlight],
+    surfaces: [capsule, highlight],
     minContrast: 4.5,
   );
 }
@@ -246,7 +249,7 @@ class _ZamNavigationItem extends StatelessWidget {
     final palette = context.zamPalette;
     final ios = theme.platform == ZamPlatform.ios;
     final color = selected
-        ? (ios ? _onHighlight(theme, palette) : palette.primaryText)
+        ? (ios ? _onCapsule(theme, palette) : palette.primaryText)
         : palette.mutedForeground;
 
     var icon = IconTheme.merge(
@@ -294,8 +297,10 @@ class _ZamNavigationItem extends StatelessWidget {
       );
     }
 
-    final label = MediaQuery.withClampedTextScaling(
-      maxScaleFactor: _kLabelMaxTextScale,
+    // The label shrinks to fit its slot before it ends in an ellipsis. The
+    // tooltip shows it at the full text size.
+    final label = _ZamWholeWords(
+      maxTextScale: _kLabelMaxTextScale,
       child: Text(
         destination.label,
         maxLines: 1,

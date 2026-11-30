@@ -135,6 +135,7 @@ class _ZamSwitchState extends State<ZamSwitch> with TickerProviderStateMixin {
     // (cupertino/switch.dart thumbColor CupertinoColors.white).
     // Android: black or white, whichever reads best on the track, at least
     // 4.5:1, and the off thumb in the control neutral.
+    final onTrack = ios ? _iosOnTrack(theme, palette) : palette.primaryControl;
     final onThumb = ios
         ? theme.colors.white
         : ZamColorUtils.readableOn(palette.primaryControl);
@@ -150,7 +151,7 @@ class _ZamSwitchState extends State<ZamSwitch> with TickerProviderStateMixin {
         textDirection: Directionality.of(context),
         offTrack: palette.muted,
         offEdge: palette.mutedControl,
-        onTrack: palette.primaryControl,
+        onTrack: onTrack,
         onThumb: onThumb,
         offThumb: offThumb,
         thumbShadows: ios ? theme.shadows.switchThumb : const <BoxShadow>[],
@@ -346,4 +347,21 @@ class _ZamSwitchPainter extends CustomPainter {
       old.focusRingWidth != focusRingWidth ||
       old.position != position ||
       old.press != press;
+}
+
+/// The iOS on-track: the accent control color moved to reach 3:1 on the page
+/// and the off-track, then darkened, where needed, until the white thumb
+/// reaches 3:1 on it. A pale accent in a dark theme takes the second step,
+/// which stays far enough from the dark surfaces to keep the first.
+Color _iosOnTrack(ZamThemeData theme, ZamPalette palette) {
+  final onSurfaces = ZamOklchColor.withContrast(
+    palette.primaryControl,
+    surfaces: [palette.background, palette.muted],
+    minContrast: 3,
+  );
+  return ZamOklchColor.withContrast(
+    onSurfaces,
+    surfaces: [theme.colors.white],
+    minContrast: 3,
+  );
 }

@@ -80,7 +80,7 @@ dependencies:
   zam_ui:
     git:
       url: https://github.com/mikezamayias/zam_ui.git
-      ref: v0.5.0
+      ref: v0.5.1
 ```
 
 `zam_ui` is not on pub.dev. Install it from git with a version tag.
@@ -252,6 +252,23 @@ final gold = context.zamExtension<BrandTokens>()?.gold;
 `ZamThemeData(extensions: ...)` takes at most one extension per type, and `copyWith(extensions: ...)` replaces the whole set.
 `ZamThemeData.extension<T>()` and `context.zamExtension<T>()` return null when the theme has no extension of that type.
 Override `==` and `hashCode` so a theme with equal tokens counts as unchanged.
+
+## Upgrading from 0.5.0
+
+No API was removed or renamed.
+These behave differently:
+
+- `showZamDialog` and `showZamSheet` dim with the platform scrim, `ZamPlatformMetrics.modalBarrierColor`, instead of black at 0.8: black at 0.2 in light and 0.48 in dark on iOS, and black at 0.32 on Android.
+  `barrierColor` is now nullable, and passing a color still replaces the scrim.
+- `ZamToast.showCustom` adds `offset` to the toast's placement instead of replacing it.
+  A bottom toast always clears the safe area, the `ZamScaffold` bottom bar and the keyboard, and a top toast the status bar.
+  An app that passed an offset to clear the bar or the keyboard itself drops it, and an app that keeps one passes only the extra distance.
+- `ZamDialog`, `ZamToastContent`, `ZamListTile`, `ZamSectionHeader` and `ZamScreenHeader` lower the text scale of a title, message, subtitle or `Text` description only as far as its widest word fits its width, never below the default size.
+  An app's own whole-word fitting around these texts can go.
+- `ZamNavigationBar` labels shrink to fit their slot, down to the default size, before they end in an ellipsis.
+- A selected `ZamFilterPill` fills with the accent control color, moved to reach 3:1 on the background and the card, with a black or white label, instead of the faint `secondary` fill.
+- Under the iOS rules the `ZamSwitch` on-track moves the accent control color until it reaches 3:1 on the page and the off-track and the white thumb reaches 3:1 on it.
+- The `ZamSearchField` text field's semantics node covers the whole field, at least `metrics.minTapTarget` tall.
 
 ## Upgrading from 0.4
 
