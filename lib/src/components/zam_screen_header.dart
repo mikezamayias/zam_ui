@@ -22,6 +22,12 @@ const double _kAndroidTitleSpacing = 16;
 // from the edge, as Material 3 top app bar actions do.
 const double _kAndroidTrailingPadding = 4;
 
+// The room above the title and below the subtitle once they outgrow the 64
+// bar. material/app_bar.dart _AppBarDefaultsM3 centers the titleLarge title
+// (material/typography.dart, 22 x 1.27 = 28 tall) in its 64 toolbarHeight,
+// which leaves (64 - 28) / 2 = 18 above and below it.
+const double _kAndroidGrownBarPadding = 18;
+
 /// The top of a screen: a platform top bar with back navigation and trailing
 /// actions, and the screen title.
 ///
@@ -171,9 +177,10 @@ class ZamScreenHeader extends StatelessWidget {
     final metrics = theme.metrics;
     final palette = context.zamPalette;
 
-    return ConstrainedBox(
+    return _ZamTopBarBox(
       key: const ValueKey<String>('zam-screen-header-bar'),
-      constraints: BoxConstraints(minHeight: metrics.topBarHeight),
+      minHeight: metrics.topBarHeight,
+      grownPadding: _kAndroidGrownBarPadding,
       child: Row(
         children: [
           if (onBack == null)
@@ -225,6 +232,115 @@ class ZamScreenHeader extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// The Android bar of [ZamScreenHeader]: [minHeight] tall with [child]
+/// centered while [child] fits, and [child] with [grownPadding] above and
+/// below once it is taller, so a grown bar keeps the title off its edges.
+class _ZamTopBarBox extends SingleChildRenderObjectWidget {
+  const _ZamTopBarBox({
+    required this.minHeight,
+    required this.grownPadding,
+    required Widget super.child,
+    super.key,
+  });
+
+  final double minHeight;
+  final double grownPadding;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _ZamRenderTopBarBox(minHeight, grownPadding);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) {
+    (renderObject as _ZamRenderTopBarBox)
+      ..minHeight = minHeight
+      ..grownPadding = grownPadding;
+  }
+}
+
+class _ZamRenderTopBarBox extends RenderShiftedBox {
+  _ZamRenderTopBarBox(this._minHeight, this._grownPadding) : super(null);
+
+  double get minHeight => _minHeight;
+  double _minHeight;
+  set minHeight(double value) {
+    if (_minHeight == value) return;
+    _minHeight = value;
+    markNeedsLayout();
+  }
+
+  double get grownPadding => _grownPadding;
+  double _grownPadding;
+  set grownPadding(double value) {
+    if (_grownPadding == value) return;
+    _grownPadding = value;
+    markNeedsLayout();
+  }
+
+  double _heightFor(double childHeight) =>
+      childHeight <= _minHeight ? _minHeight : childHeight + 2 * _grownPadding;
+
+  // The child takes any height up to the parent's, as the Row did inside
+  // the 0.5.2 ConstrainedBox, and the padding only grows this box.
+  BoxConstraints _childConstraints(BoxConstraints constraints) =>
+      BoxConstraints(
+        minWidth: constraints.minWidth,
+        maxWidth: constraints.maxWidth,
+        maxHeight: constraints.maxHeight,
+      );
+
+  Size _sizeFor(BoxConstraints constraints, Size childSize) => constraints
+      .constrain(Size(childSize.width, _heightFor(childSize.height)));
+
+  // The child sits centered, so it has the padding above and below once the
+  // box has grown, and a parent that fixes the height keeps it centered.
+  static double _childTop(Size size, Size childSize) =>
+      math.max(0, (size.height - childSize.height) / 2);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _heightFor(child?.getMinIntrinsicHeight(width) ?? 0);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _heightFor(child?.getMaxIntrinsicHeight(width) ?? 0);
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) => _sizeFor(
+    constraints,
+    child?.getDryLayout(_childConstraints(constraints)) ?? Size.zero,
+  );
+
+  @override
+  double? computeDryBaseline(
+    covariant BoxConstraints constraints,
+    TextBaseline baseline,
+  ) {
+    final child = this.child;
+    if (child == null) return null;
+    final childConstraints = _childConstraints(constraints);
+    final result = child.getDryBaseline(childConstraints, baseline);
+    if (result == null) return null;
+    final childSize = child.getDryLayout(childConstraints);
+    return result + _childTop(_sizeFor(constraints, childSize), childSize);
+  }
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = constraints.constrain(Size(0, _minHeight));
+      return;
+    }
+    child.layout(_childConstraints(constraints), parentUsesSize: true);
+    size = _sizeFor(constraints, child.size);
+    (child.parentData! as BoxParentData).offset = Offset(
+      0,
+      _childTop(size, child.size),
     );
   }
 }

@@ -187,6 +187,100 @@ void main() {
 
       expect(_style(tester, 'Inbox').fontSize, 24);
     });
+
+    // _AppBarDefaultsM3 centers its 28 tall titleLarge in the 64 bar.
+    const grownPadding = 18.0;
+    const oneLine = 'Account';
+    const twoLines =
+        'Choose how your journal is locked and where its key is kept safe';
+
+    testWidgets('keeps the 64 bar with a one-line subtitle', (tester) async {
+      await _pump(
+        tester,
+        ZamScreenHeader(title: 'Inbox', subtitle: oneLine, onBack: () {}),
+        platform: platform,
+      );
+
+      final bar = tester.getRect(find.byKey(_bar));
+      final title = tester.getRect(find.text('Inbox'));
+      final subtitle = tester.getRect(find.text(oneLine));
+      expect(bar.height, metrics.topBarHeight);
+      // 32 title, 2 gap and 20 subtitle centered in 64: 5 above and below.
+      expect(title.top - bar.top, 5);
+      expect(bar.bottom - subtitle.bottom, 5);
+    });
+
+    for (final height in [64.0, 200.0]) {
+      testWidgets('centers the bar in a $height tall slot', (tester) async {
+        await _pump(
+          tester,
+          SizedBox(
+            height: height,
+            child: ZamScreenHeader(
+              title: 'Inbox',
+              subtitle: oneLine,
+              onBack: () {},
+            ),
+          ),
+          platform: platform,
+        );
+
+        expect(tester.takeException(), isNull);
+        final bar = tester.getRect(find.byKey(_bar));
+        final title = tester.getRect(find.text('Inbox'));
+        final subtitle = tester.getRect(find.text(oneLine));
+        expect(bar.height, height);
+        expect(title.top - bar.top, (height - 54) / 2);
+        expect(bar.bottom - subtitle.bottom, (height - 54) / 2);
+        // The back control keeps at least the minimum tap target.
+        final back = tester.getSize(_back());
+        expect(back.width, metrics.minTapTarget);
+        expect(back.height, greaterThanOrEqualTo(metrics.minTapTarget));
+      });
+    }
+
+    for (final textScale in [1.0, 2.0]) {
+      for (final subtitle in [oneLine, twoLines]) {
+        final lines = subtitle == oneLine ? 'one-line' : 'two-line';
+        testWidgets('pads a grown bar with a $lines subtitle at '
+            '${textScale}x text', (tester) async {
+          await _pump(
+            tester,
+            ZamScreenHeader(
+              title: 'Inbox',
+              subtitle: subtitle,
+              onBack: () {},
+              trailing: _trailing(),
+            ),
+            platform: platform,
+            textScale: textScale,
+          );
+
+          expect(tester.takeException(), isNull);
+          final bar = tester.getRect(find.byKey(_bar));
+          final titleBox = tester.getRect(find.text('Inbox'));
+          final subtitleBox = tester.getRect(find.text(subtitle));
+          if (bar.height == metrics.topBarHeight) {
+            // Only a one-line subtitle at the default size fits the bar.
+            expect(subtitle, oneLine);
+            expect(textScale, 1.0);
+            return;
+          }
+          if (subtitle == twoLines) {
+            expect(subtitleBox.height, greaterThan(40 * textScale - 1));
+          }
+          expect(titleBox.top - bar.top, moreOrLessEquals(grownPadding));
+          expect(
+            bar.bottom - subtitleBox.bottom,
+            moreOrLessEquals(grownPadding),
+          );
+          expect(
+            tester.getRect(find.byType(ZamScreenHeader)).height,
+            bar.height,
+          );
+        });
+      }
+    }
   });
 
   for (final platform in ZamPlatform.values) {

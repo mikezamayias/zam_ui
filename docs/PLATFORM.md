@@ -1,6 +1,6 @@
 # Platform rules
 
-This file describes the platform-adaptive release, zam_ui 0.5.2, as built.
+This file describes the platform-adaptive release, zam_ui 0.5.3, as built.
 It states what stays the same on every platform, what adapts, the values each platform uses and where each value comes from.
 
 ## Identity and platform
@@ -278,6 +278,8 @@ Everything not listed stays zam_ui's own on both.
   On Android a 64 M3 top app bar with a back arrow and the title leading in the `title` role, with 24 icons.
   zam_ui does not draw the M3 152 large top bar, because its Android header keeps the title in the bar.
   An optional `subtitle` in the muted `subhead` role sits 2 under the title text at the title's start inset, under the large title on iOS and in the bar on Android, which grows to hold both.
+  The Android bar centers the title and subtitle while they fit its 64, and once they are taller it keeps 18 above the title and below the subtitle.
+  The 18 is the room `material/app_bar.dart` `_AppBarDefaultsM3` leaves around its title, a `titleLarge` line 28 tall (`material/typography.dart`, 22 x 1.27) centered in the 64 `toolbarHeight`.
 - `ZamSectionHeader`: a small muted header above a grouped list, in `footnote` on iOS and `label` on Android, with 16 above and 6 or 8 below.
   It is not a card, dialog or sheet title, which use the `headline` or `title` role.
 - `ZamListTile`: on iOS rows are 44, or 48 with a subtitle, with `listRowPadding`, a 30 leading slot and a chevron on a tappable row without a trailing widget.
@@ -318,6 +320,9 @@ Everything not listed stays zam_ui's own on both.
   A top toast sits 16 below the status bar.
   An app's `offset` in `ZamToast.showCustom` adds to that placement, so an app needs no avoidance of its own for the bar or the keyboard.
   The toast is placed when it shows, and a keyboard that opens or closes while it shows does not move it.
+- `ZamPageRoute`: on iOS the page slides in from the trailing edge, and the page below shifts by a third and dims under black at 0.1, close to `cupertino/route.dart` `_kCupertinoPageTransitionBarrierColor` (`0x18000000`, 0.094).
+  The dim fades in with the page and runs during the back swipe, and it is gone once the page has settled, so a page that paints no background of its own is never darkened at rest.
+  On Android the page fades in while it slides a short distance, with no dim.
 - Pages, dialogs, sheets and toasts appear at once when the platform asks to reduce motion, and a released iOS back swipe settles at once.
   The swipe itself still follows the finger.
 - `ZamApp` sets the system bar style for the active brightness: transparent status and navigation bars for edge to edge, with dark icons on a light theme and light icons on a dark one.
