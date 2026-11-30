@@ -1,6 +1,6 @@
 # Platform rules
 
-This file describes the platform-adaptive release, zam_ui 0.5.3, as built.
+This file describes the platform-adaptive release, zam_ui 0.5.4, as built.
 It states what stays the same on every platform, what adapts, the values each platform uses and where each value comes from.
 
 ## Identity and platform
@@ -307,6 +307,7 @@ Everything not listed stays zam_ui's own on both.
 - `ZamSelect`: the trigger matches a framed text field, and the options open in a list below it, or above it without room, on both.
 - `ZamDialog` with `ZamDialogAction`s, on `ZamDialogSurface`: on iOS a 270-wide alert with radius 14, padding 20, centered text and 45-tall actions, side by side split by a hairline or stacked.
   On Android a 280 to 560 wide dialog with radius 28, padding 24, leading text and 40-tall text actions at the trailing edge in a 48 hit area.
+  With an icon, Android centers the icon and the title and keeps the message at the leading edge, as M3 does, and iOS centers all three.
   On iOS the actions stack when a label at the system text size does not fit half the row, and then each label keeps its words whole in the full width.
 - `showZamSheet`: on iOS top radius 12 with a 36 x 5 grabber 5 below the edge in a 15 band, and no width cap.
   On Android top radius 28 with a 32 x 4 handle in a 48 row and a 640 maximum width.
@@ -325,7 +326,9 @@ Everything not listed stays zam_ui's own on both.
   On Android the page fades in while it slides a short distance, with no dim.
 - Pages, dialogs, sheets and toasts appear at once when the platform asks to reduce motion, and a released iOS back swipe settles at once.
   The swipe itself still follows the finger.
-- `ZamApp` sets the system bar style for the active brightness: transparent status and navigation bars for edge to edge, with dark icons on a light theme and light icons on a dark one.
+- `ZamApp` sets the system bar style for the active brightness: a transparent status bar, an Android navigation bar in the opaque page background, and dark icons on a light theme and light icons on a dark one.
+  Below Android 15 Flutter draws behind the navigation bar only when the app opts into `SystemUiMode.edgeToEdge`, so a transparent bar would show the window background from the app's `styles.xml`, which follows the phone's light or dark mode and can hide the bar's icons.
+  Flutter sets the navigation bar color on Android 8 to 14 (API 26 to 34) and its divider color on Android 9 to 14 (API 28 to 34), and Android 15 and later draw the app behind the bar and ignore both.
   A screen overrides it with its own `AnnotatedRegion<SystemUiOverlayStyle>`.
 - `ZamEmptyState`: text sizes follow the type scale, and the action button follows the button heights.
 

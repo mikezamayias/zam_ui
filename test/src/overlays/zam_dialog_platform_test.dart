@@ -7,6 +7,8 @@ import 'package:zam_ui/zam_ui.dart';
 import '../../helpers/helpers.dart';
 import 'overlay_test_support.dart';
 
+const _icon = IconData(0xe000, fontFamily: 'TestIcons');
+
 Finder get _surface => find.descendant(
   of: find.byType(ZamDialogSurface),
   matching: find.byType(ClipRRect),
@@ -26,6 +28,7 @@ Future<void> _show(
   double textScale = 1,
   String title = 'Delete note?',
   String message = 'This cannot be undone.',
+  IconData? icon,
 }) async {
   tester.view
     ..devicePixelRatio = 1
@@ -36,9 +39,8 @@ Future<void> _show(
     theme: themeFor(platform),
     wrap: (child) => Builder(
       builder: (context) => MediaQuery(
-        data: MediaQuery.of(
-          context,
-        ).copyWith(textScaler: TextScaler.linear(textScale)),
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
         child: child,
       ),
     ),
@@ -47,12 +49,12 @@ Future<void> _show(
     showZamDialog<void>(
       context: host.context,
       builder: (context) => MediaQuery(
-        data: MediaQuery.of(
-          context,
-        ).copyWith(textScaler: TextScaler.linear(textScale)),
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
         child: ZamDialog(
           title: title,
           message: message,
+          icon: icon,
           actions: actions(context),
         ),
       ),
@@ -263,6 +265,36 @@ void main() {
 
   for (final platform in ZamPlatform.values) {
     group('ZamDialog on ${platform.name}', () {
+      final ios = platform == ZamPlatform.ios;
+      for (final icon in [null, _icon]) {
+        final iconName = icon == null ? 'without' : 'with';
+        // iOS centers the whole alert. M3 centers an icon and the title
+        // under it, and keeps the supporting text leading.
+        final titleAlign = ios || icon != null
+            ? TextAlign.center
+            : TextAlign.start;
+        final messageAlign = ios ? TextAlign.center : TextAlign.start;
+        testWidgets('$iconName an icon has a ${titleAlign.name} title and a '
+            '${messageAlign.name} message', (tester) async {
+          await _show(tester, platform, _two, icon: icon);
+
+          expect(
+            tester.widget<Text>(find.text('Delete note?')).textAlign,
+            titleAlign,
+          );
+          expect(
+            tester.widget<Text>(find.text('This cannot be undone.')).textAlign,
+            messageAlign,
+          );
+          if (icon != null) {
+            expect(
+              tester.getCenter(find.byIcon(icon)).dx,
+              closeTo(tester.getCenter(_surface).dx, 0.01),
+            );
+          }
+        });
+      }
+
       testWidgets('has no close button, names the route and exposes its '
           'actions', (tester) async {
         final semantics = tester.ensureSemantics();

@@ -80,7 +80,7 @@ dependencies:
   zam_ui:
     git:
       url: https://github.com/mikezamayias/zam_ui.git
-      ref: v0.5.3
+      ref: v0.5.4
 ```
 
 `zam_ui` is not on pub.dev. Install it from git with a version tag.
@@ -252,6 +252,18 @@ final gold = context.zamExtension<BrandTokens>()?.gold;
 `ZamThemeData(extensions: ...)` takes at most one extension per type, and `copyWith(extensions: ...)` replaces the whole set.
 `ZamThemeData.extension<T>()` and `context.zamExtension<T>()` return null when the theme has no extension of that type.
 Override `==` and `hashCode` so a theme with equal tokens counts as unchanged.
+
+## Upgrading from 0.5.3
+
+No API was added, removed or renamed.
+These behave differently:
+
+- On Android 8 to 14 `ZamApp` fills the system navigation bar with the page background of the active theme instead of leaving it transparent, with icons that read on it.
+  A transparent bar showed the window background from the app's `styles.xml`, which follows the phone's light or dark mode, so a dark app on a light phone got light icons on a near-white bar.
+  Android 15 and later ignore the bar color and draw the app behind it, as before.
+  A screen that needs another bar still wraps itself in its own `AnnotatedRegion<SystemUiOverlayStyle>`.
+- Under the Android rules a `ZamDialog` with an icon keeps its message at the leading edge and centers only the icon and the title, as M3 does.
+  In 0.5.3 it centered the message too.
 
 ## Upgrading from 0.5.2
 
