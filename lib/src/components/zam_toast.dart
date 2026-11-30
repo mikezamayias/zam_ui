@@ -6,8 +6,8 @@ abstract final class ZamToast {
   ///
   /// The toast follows the platform rules of the theme
   /// ([ZamThemeData.platform]): on iOS a capsule slides down below the status
-  /// bar, and on Android a snack bar slides up above the bottom safe area and
-  /// above a [ZamScaffold.bottomBar].
+  /// bar, and on Android a snack bar slides up above the bottom safe area, a
+  /// [ZamScaffold.bottomBar] and the keyboard.
   /// [alignment] defaults to [ZamPlatformMetrics.toastAlignment]. [action]
   /// sits at the trailing end. [duration] defaults to the theme's toast
   /// duration, four seconds.
@@ -36,6 +36,7 @@ abstract final class ZamToast {
       ].join('. '),
     );
     final toaster = ShadToaster.of(context);
+    final place = _placement(toaster, effectiveAlignment, null);
     toaster.show(
       ShadToast(
         title: ZamToastContent(
@@ -50,9 +51,9 @@ abstract final class ZamToast {
                 ? theme.motion.progressToast
                 : theme.motion.toastDefault),
         alignment: effectiveAlignment,
-        offset: _bottomBarOffset(toaster, effectiveAlignment),
-        animateIn: _effects(context, effectiveAlignment, entering: true),
-        animateOut: _effects(context, effectiveAlignment, entering: false),
+        offset: place.offset,
+        animateIn: _effects(context, place, entering: true),
+        animateOut: _effects(context, place, entering: false),
         closeIcon: const SizedBox.shrink(),
         padding: theme.insets.zero,
         border: ShadBorder.none,
@@ -70,9 +71,11 @@ abstract final class ZamToast {
   /// app's default text style.
   ///
   /// [alignment] places the toast and defaults to
-  /// [ZamPlatformMetrics.toastAlignment], and [offset] moves it from that
-  /// edge. By default it clears the safe area, and a bottom toast also
-  /// clears a [ZamScaffold.bottomBar]. [constraints] limit its size.
+  /// [ZamPlatformMetrics.toastAlignment]. The toast always clears the safe
+  /// area, and a bottom toast also clears a [ZamScaffold.bottomBar] and the
+  /// keyboard, as [show] places it. [offset] moves it further: its dx is
+  /// added to the 16 side margin and its dy to the gap from the edge.
+  /// [constraints] limit its size.
   /// [duration] defaults to the theme's toast duration.
   ///
   /// Nothing is announced to screen readers unless [semanticLabel] is set, so
@@ -92,15 +95,16 @@ abstract final class ZamToast {
       _announce(context, semanticLabel);
     }
     final toaster = ShadToaster.of(context);
+    final place = _placement(toaster, effectiveAlignment, offset);
     toaster.show(
       ShadToast.raw(
         variant: ShadToastVariant.primary,
         title: content,
         displayDuration: duration ?? theme.motion.toastDefault,
         alignment: effectiveAlignment,
-        animateIn: _effects(context, effectiveAlignment, entering: true),
-        animateOut: _effects(context, effectiveAlignment, entering: false),
-        offset: offset ?? _bottomBarOffset(toaster, effectiveAlignment),
+        animateIn: _effects(context, place, entering: true),
+        animateOut: _effects(context, place, entering: false),
+        offset: place.offset,
         constraints: constraints,
         closeIcon: const SizedBox.shrink(),
         showCloseIconOnlyWhenHovered: false,
@@ -124,19 +128,49 @@ abstract final class ZamToast {
   static Future<void> hide(BuildContext context) =>
       ShadToaster.of(context).hide();
 
-  /// The offset that keeps a bottom toast 16 above the highest
-  /// [ZamScaffold.bottomBar] on screen, or null for shad's default, 16 from
-  /// the safe area.
-  static Offset? _bottomBarOffset(ShadToasterState toaster, Alignment align) {
-    if (align.y <= 0) return null;
-    final area = toaster.context.findRenderObject();
-    if (area is! RenderBox) return null;
-    final clearance = zamBottomBarClearance(area);
-    final safeArea = MediaQuery.paddingOf(toaster.context).bottom;
-    if (clearance <= safeArea) return null;
+  /// Where a toast at [alignment] sits: 16 from its edge plus [extra], and
+  /// moved clear of what covers that edge.
+  ///
+  /// A top toast keeps clear of the status bar. A bottom toast keeps clear of
+  /// the highest of the safe area, the highest [ZamScaffold.bottomBar] on
+  /// screen and the keyboard. The toaster pads the toast by [offset] on both
+  /// sides of the screen, so a large one would squeeze it, and the
+  /// clearance is a [lift] that moves the toast layer instead. A centred
+  /// toast without [extra] keeps shad's default offset.
+  ///
+  /// ponytail: the toaster places a toast once, so a keyboard that opens or
+  /// closes while the toast shows does not move it. Track the view insets in
+  /// the toast layer if that matters.
+  static ({Alignment alignment, Offset? offset, double lift}) _placement(
+    ShadToasterState toaster,
+    Alignment alignment,
+    Offset? extra,
+  ) {
     // shad's own edge gap.
     const gap = 16.0;
-    return Offset(gap, clearance + gap);
+    final media = MediaQuery.of(toaster.context);
+    final double lift;
+    if (alignment.y < 0) {
+      lift = media.padding.top;
+    } else if (alignment.y > 0) {
+      final area = toaster.context.findRenderObject();
+      final bar = area is RenderBox ? zamBottomBarClearance(area) : 0.0;
+      lift = -math.max(
+        media.padding.bottom,
+        math.max(bar, media.viewInsets.bottom),
+      );
+    } else {
+      return (
+        alignment: alignment,
+        offset: extra == null ? null : const Offset(gap, gap) + extra,
+        lift: 0,
+      );
+    }
+    return (
+      alignment: alignment,
+      offset: const Offset(gap, gap) + (extra ?? Offset.zero),
+      lift: lift,
+    );
   }
 
   /// How far a toast travels as it enters or leaves, as a share of the
@@ -151,9 +185,10 @@ abstract final class ZamToast {
   /// controller when the duration changes, which would cancel the exit.
   static List<ShadAnimEffect<dynamic>> _effects(
     BuildContext context,
-    Alignment alignment, {
+    ({Alignment alignment, Offset? offset, double lift}) place, {
     required bool entering,
   }) {
+    final alignment = place.alignment;
     final motion = context.zam.motion;
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
@@ -174,6 +209,13 @@ abstract final class ZamToast {
         end: entering ? Offset.zero : away,
         duration: duration,
         curve: curve,
+      ),
+      // The clearance, the same at every point of the animation. It moves
+      // the toast's hit area with it.
+      MoveEffect(
+        begin: Offset(0, place.lift),
+        end: Offset(0, place.lift),
+        duration: duration,
       ),
     ];
   }

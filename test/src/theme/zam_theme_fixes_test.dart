@@ -121,7 +121,7 @@ void main() {
   });
 
   group('ZamDialog', () {
-    testWidgets('message dialog uses ZamColorUtils.barrier', (tester) async {
+    testWidgets('message dialog uses the platform scrim', (tester) async {
       late BuildContext ctx;
       await tester.pumpApp(
         Builder(
@@ -136,7 +136,8 @@ void main() {
       final barrier = tester.widget<ModalBarrier>(
         find.byType(ModalBarrier).last,
       );
-      expect(barrier.color, ZamColorUtils.barrier);
+      // The Android M3 scrim in light, the test platform and mode.
+      expect(barrier.color, const Color(0x52000000));
     });
 
     testWidgets('confirmation dialog lays out on a wide screen', (

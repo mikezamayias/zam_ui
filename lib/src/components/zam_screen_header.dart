@@ -214,10 +214,15 @@ class ZamScreenHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Semantics(header: true, child: Text(title, style: style)),
+        Semantics(
+          header: true,
+          child: _ZamWholeWords(child: Text(title, style: style)),
+        ),
         if (subtitle != null) ...[
           SizedBox(height: theme.spacing(0.5)),
-          Text(subtitle!, style: theme.typography.subhead(context)),
+          _ZamWholeWords(
+            child: Text(subtitle!, style: theme.typography.subhead(context)),
+          ),
         ],
       ],
     );

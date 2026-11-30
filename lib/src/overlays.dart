@@ -8,7 +8,6 @@ import 'package:flutter/widgets.dart';
 import 'package:shad/shad.dart';
 import 'package:zam_ui/src/theme.dart';
 import 'package:zam_ui/src/tokens.dart';
-import 'package:zam_ui/src/utils.dart';
 
 part 'overlays/_zam_overlay_route.dart';
 part 'overlays/_zam_overlay_surface.dart';
@@ -35,14 +34,15 @@ part 'overlays/zam_tooltip.dart';
 /// inside the dialog and restores focus to the previous widget when it
 /// closes.
 ///
-/// [barrierLabel] is the accessibility label of the barrier and defaults to
-/// shad's localized "Dismiss". [useRootNavigator] pushes the dialog onto the
-/// root navigator.
+/// [barrierColor] defaults to the platform scrim,
+/// [ZamPlatformMetrics.modalBarrierColor]. [barrierLabel] is the
+/// accessibility label of the barrier and defaults to shad's localized
+/// "Dismiss". [useRootNavigator] pushes the dialog onto the root navigator.
 Future<T?> showZamDialog<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool barrierDismissible = true,
-  Color barrierColor = ZamColorUtils.barrier,
+  Color? barrierColor,
   String? barrierLabel,
   double barrierBlurSigma = 0,
   bool useRootNavigator = true,
@@ -60,7 +60,7 @@ Future<T?> showZamDialog<T>({
     _ZamOverlayRoute<T>(
       settings: routeSettings,
       barrierDismissible: barrierDismissible,
-      barrierColor: barrierColor,
+      barrierColor: barrierColor ?? _zamModalBarrier(context),
       barrierLabel:
           barrierLabel ?? ShadLocalizations.of(context).dialog.dismiss,
       transitionDuration: duration,
@@ -100,7 +100,9 @@ Future<T?> showZamDialog<T>({
 ///
 /// With [showDragHandle] a top or bottom sheet shows a handle that screen
 /// readers expose as a dismiss button. [useSafeArea] keeps the sheet out of
-/// the system bars. [barrierLabel] defaults to shad's localized "Dismiss".
+/// the system bars. [barrierColor] defaults to the platform scrim,
+/// [ZamPlatformMetrics.modalBarrierColor], and [barrierLabel] to shad's
+/// localized "Dismiss".
 /// The sheet follows the platform rules of the theme
 /// ([ZamThemeData.platform]): its top corners take
 /// [ZamPlatformMetrics.sheetTopRadius], the handle takes
@@ -118,7 +120,7 @@ Future<T?> showZamSheet<T>({
   Color? backgroundColor,
   Color? borderColor,
   BorderRadiusGeometry? radius,
-  Color barrierColor = ZamColorUtils.barrier,
+  Color? barrierColor,
   String? barrierLabel,
   bool isDismissible = true,
   bool enableDrag = true,
@@ -158,7 +160,7 @@ Future<T?> showZamSheet<T>({
     _ZamOverlayRoute<T>(
       settings: routeSettings,
       barrierDismissible: isDismissible,
-      barrierColor: barrierColor,
+      barrierColor: barrierColor ?? _zamModalBarrier(context),
       barrierLabel: label,
       transitionDuration: enter.duration,
       reverseTransitionDuration: exit.duration,
@@ -182,3 +184,7 @@ Future<T?> showZamSheet<T>({
     ),
   );
 }
+
+/// The platform scrim for the theme and brightness of [context].
+Color _zamModalBarrier(BuildContext context) =>
+    context.zam.metrics.modalBarrierColor(context.zamPalette.brightness);

@@ -4,10 +4,13 @@ part of '../components.dart';
 ///
 /// The pill is a capsule [ZamPlatformMetrics.compactButtonHeight] tall, 28
 /// on iOS as a small capsule button and 32 on Android as an M3 filter chip,
-/// inside a hit area of at least the platform's minimum tap target. Its
-/// hairline edge is the palette's `mutedControl` role, which keeps a 3:1
-/// boundary on the surfaces. Its label uses the `label` role. At large text sizes the pill grows with its
-/// label.
+/// inside a hit area of at least the platform's minimum tap target. An idle
+/// pill has a hairline edge in the palette's `mutedControl` role, which keeps
+/// a 3:1 boundary on the surfaces. A selected pill fills with the accent
+/// control color, moved to reach 3:1 on the background and the card, so the
+/// selection differs from an idle pill and the page by 3:1 (WCAG 1.4.11).
+/// Its label uses the `label` role, in black or white on the selected fill.
+/// At large text sizes the pill grows with its label.
 class ZamFilterPill extends StatelessWidget {
   /// Creates a [ZamFilterPill].
   const ZamFilterPill({
@@ -29,8 +32,14 @@ class ZamFilterPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.zam;
-    final scheme = ShadTheme.of(context).colorScheme;
+    final palette = context.zamPalette;
     final radius = theme.radius.pill;
+    final selectedFill = ZamOklchColor.withContrast(
+      palette.primaryControl,
+      surfaces: [palette.background, palette.card],
+      minContrast: 3,
+    );
+    final edge = selected ? selectedFill : palette.mutedControl;
 
     return Semantics(
       container: true,
@@ -51,12 +60,11 @@ class ZamFilterPill extends StatelessWidget {
             ),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: selected ? scheme.secondary : theme.colors.transparent,
+                color: selected ? selectedFill : theme.colors.transparent,
                 borderRadius: radius,
-                // `mutedControl` keeps a 3:1 boundary (WCAG 1.4.11).
-                border: Border.fromBorderSide(
-                  theme.strokes.border(context.zamPalette.mutedControl),
-                ),
+                // Both the idle edge and the selected fill reach 3:1 on the
+                // surfaces (WCAG 1.4.11).
+                border: Border.fromBorderSide(theme.strokes.border(edge)),
               ),
               // The factors keep the pill at its content size above the
               // minimum, and centre the label in the room the minimum adds.
@@ -72,7 +80,9 @@ class ZamFilterPill extends StatelessWidget {
                     label,
                     style: theme.typography.label(
                       context,
-                      color: scheme.foreground,
+                      color: selected
+                          ? ZamColorUtils.readableOn(selectedFill)
+                          : palette.foreground,
                     ),
                   ),
                 ),

@@ -42,9 +42,11 @@ class ZamToastContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          title,
-          style: theme.typography.label(context, color: style.foreground),
+        _ZamWholeWords(
+          child: Text(
+            title,
+            style: theme.typography.label(context, color: style.foreground),
+          ),
         ),
         if (description != null) ...[
           SizedBox(height: theme.spacing(0.5)),
@@ -58,7 +60,8 @@ class ZamToastContent extends StatelessWidget {
                     context,
                     color: style.subtleForeground,
                   ),
-            child: description!,
+            // A Text description keeps its words whole too.
+            child: _ZamWholeWords(child: description!),
           ),
         ],
       ],

@@ -182,6 +182,24 @@ enum ZamPlatformMetrics {
   /// The platform these values are for.
   final ZamPlatform platform;
 
+  /// The scrim that dims the screen behind a dialog or a sheet in
+  /// [brightness].
+  ///
+  /// * iOS: cupertino/route.dart kCupertinoModalBarrierColor, a
+  ///   CupertinoDynamicColor.withBrightness (cupertino/colors.dart) of black
+  ///   at 0x33 (0.2) in light and 0x7A (0.48) in dark.
+  /// * Android: the M3 scrim, the color scheme's scrim role, black
+  ///   (material/color_scheme.dart), at 0.32 (0x52), Compose Material 3
+  ///   ScrimTokens.ContainerOpacity. Flutter's own dialog and sheet keep the
+  ///   Material 2 Colors.black54.
+  Color modalBarrierColor(Brightness brightness) => switch (this) {
+    ios =>
+      brightness == Brightness.dark
+          ? const Color(0x7A000000)
+          : const Color(0x33000000),
+    android => const Color(0x52000000),
+  };
+
   /// Minimum size of a touch target in both directions.
   final double minTapTarget;
 

@@ -342,9 +342,8 @@ void main() {
         handle.dispose();
       });
 
-      testWidgets('ellipsizes a long label and clamps text scaling at 1.3', (
-        tester,
-      ) async {
+      testWidgets('shrinks a long label to the default size, then '
+          'ellipsizes it', (tester) async {
         await _pumpBar(
           tester,
           platform: platform,
@@ -366,7 +365,9 @@ void main() {
           tester,
           'A considerably long destination label',
         );
-        expect(long.textScaler.scale(10), closeTo(13, 0.001));
+        // It does not fit even at the default size, the floor.
+        expect(long.textScaler.scale(10), closeTo(10, 0.001));
+        expect(_paragraph(tester, 'Search').textScaler.scale(10), 13);
         expect(long.maxLines, 1);
         expect(long.overflow, TextOverflow.ellipsis);
         expect(long.didExceedMaxLines, isTrue);

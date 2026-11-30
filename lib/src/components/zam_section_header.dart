@@ -61,20 +61,24 @@ class ZamSectionHeader extends StatelessWidget {
               children: [
                 Semantics(
                   header: true,
-                  child: Text(
-                    title,
-                    style: ios
-                        ? typography.footnote(context, color: muted)
-                        : typography.label(context, color: muted),
+                  child: _ZamWholeWords(
+                    child: Text(
+                      title,
+                      style: ios
+                          ? typography.footnote(context, color: muted)
+                          : typography.label(context, color: muted),
+                    ),
                   ),
                 ),
                 if (subtitle != null) ...[
                   SizedBox(height: theme.spacing(0.5)),
-                  Text(
-                    subtitle!,
-                    style: ios
-                        ? typography.caption(context, color: muted)
-                        : typography.footnote(context, color: muted),
+                  _ZamWholeWords(
+                    child: Text(
+                      subtitle!,
+                      style: ios
+                          ? typography.caption(context, color: muted)
+                          : typography.footnote(context, color: muted),
+                    ),
                   ),
                 ],
               ],

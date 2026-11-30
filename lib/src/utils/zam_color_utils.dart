@@ -11,7 +11,9 @@ abstract final class ZamColorUtils {
   /// Fully transparent color constant (`0x00000000`).
   static const transparent = Color(0x00000000);
 
-  /// Tokenized modal and sheet backdrop barrier overlay color (`0xCC000000`).
+  /// A dark backdrop barrier color (`0xCC000000`), the dialog and sheet
+  /// default before 0.5.1. They now default to the platform scrim,
+  /// `ZamPlatformMetrics.modalBarrierColor`.
   static const barrier = Color(0xCC000000);
 
   /// Returns black or white, whichever has the higher WCAG 2 contrast

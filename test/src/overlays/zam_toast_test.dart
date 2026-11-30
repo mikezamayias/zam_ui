@@ -176,7 +176,8 @@ void main() {
       await tester.pumpAndSettle(const Duration(seconds: 6));
     });
 
-    testWidgets('honors alignment, offset and constraints', (tester) async {
+    testWidgets('honors alignment and constraints, and adds the offset to '
+        'the edge gap', (tester) async {
       final context = await _pump(tester);
 
       ZamToast.showCustom(
@@ -189,11 +190,12 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
+      // The 16 edge gap, then the app's 30, below the status bar.
       final rect = tester.getRect(find.byKey(_content));
-      expect(rect.top, 30);
+      expect(rect.top, 46);
       final toast = tester.widget<ShadToast>(find.byType(ShadToast));
       expect(toast.constraints, const BoxConstraints(maxWidth: 200));
-      expect(toast.offset, const Offset(10, 30));
+      expect(toast.offset, const Offset(26, 46));
       await tester.pumpAndSettle(const Duration(seconds: 6));
     });
 

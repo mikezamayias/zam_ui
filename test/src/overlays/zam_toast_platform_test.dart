@@ -65,6 +65,20 @@ void main() {
       await tester.pumpAndSettle(const Duration(seconds: 5));
     });
 
+    testWidgets('a custom offset keeps clear of the status bar', (
+      tester,
+    ) async {
+      final context = await _pump(tester, platform);
+      ZamToast.showCustom(
+        context,
+        content: const SizedBox(key: _action, width: 100, height: 40),
+        offset: const Offset(0, 8),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byKey(_action)).top, 47 + 16 + 8);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    });
+
     testWidgets('slides down into place within 250 ms', (tester) async {
       final context = await _pump(tester, platform);
       ZamToast.show(context, title: 'Copied');
@@ -130,13 +144,104 @@ void main() {
       expect(tester.getRect(_surface).bottom, 844 - 34 - 80 - 16);
       await tester.pumpAndSettle(const Duration(seconds: 5));
 
-      // A custom toast clears it too, unless it sets its own offset.
+      // A custom toast clears it too.
       ZamToast.showCustom(
         context,
         content: const SizedBox(key: _action, width: 100, height: 40),
       );
       await tester.pumpAndSettle();
       expect(tester.getRect(find.byKey(_action)).bottom, 844 - 34 - 80 - 16);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    });
+
+    testWidgets('a custom offset adds to the bar clearance', (tester) async {
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(390, 844)
+        ..padding = const FakeViewPadding(top: 47, bottom: 34);
+      addTearDown(tester.view.reset);
+      late BuildContext context;
+      await tester.pumpApp(
+        ZamScaffold(
+          body: Builder(
+            builder: (ctx) {
+              context = ctx;
+              return const SizedBox.expand();
+            },
+          ),
+          bottomBar: const SizedBox(height: 114),
+        ),
+        theme: themeFor(platform),
+      );
+      ZamToast.showCustom(
+        context,
+        content: const SizedBox(key: _action, width: 100, height: 40),
+        offset: const Offset(0, 8),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byKey(_action)).bottom, 844 - 114 - 16 - 8);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    });
+
+    testWidgets('clears the keyboard, with a custom offset on top', (
+      tester,
+    ) async {
+      final context = await _pump(tester, platform);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pump();
+      ZamToast.show(context, title: 'Saved');
+      await tester.pumpAndSettle();
+      expect(tester.getRect(_surface).bottom, 844 - 300 - 16);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+
+      ZamToast.showCustom(
+        context,
+        content: const SizedBox(key: _action, width: 100, height: 40),
+        offset: const Offset(0, 8),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byKey(_action)).bottom, 844 - 300 - 16 - 8);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    });
+
+    testWidgets('clears a bar the keyboard lifts, and takes taps where it '
+        'is drawn', (tester) async {
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(390, 844)
+        ..padding = const FakeViewPadding(top: 47, bottom: 34)
+        ..viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.reset);
+      late BuildContext context;
+      var tapped = false;
+      await tester.pumpApp(
+        ZamScaffold(
+          body: Builder(
+            builder: (ctx) {
+              context = ctx;
+              return const SizedBox.expand();
+            },
+          ),
+          bottomBar: const SizedBox(height: 114),
+        ),
+        theme: themeFor(platform),
+      );
+      ZamToast.show(
+        context,
+        title: 'Saved',
+        action: ZamButton(
+          key: _action,
+          label: 'Undo',
+          size: ZamButtonSize.small,
+          onPressed: () => tapped = true,
+        ),
+      );
+      await tester.pumpAndSettle();
+      // The Android bar sits on the keyboard, and the toast 16 above it,
+      // further than half the screen from the bottom.
+      expect(tester.getRect(_surface).bottom, 844 - 300 - 114 - 16);
+      await tester.tap(find.byKey(_action));
+      expect(tapped, isTrue);
       await tester.pumpAndSettle(const Duration(seconds: 5));
     });
 

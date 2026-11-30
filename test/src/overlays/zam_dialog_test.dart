@@ -37,7 +37,8 @@ void main() {
       final barrier = tester.widget<ModalBarrier>(
         find.byType(ModalBarrier).last,
       );
-      expect(barrier.color, ZamColorUtils.barrier);
+      // The Android M3 scrim in light, the test platform and mode.
+      expect(barrier.color, const Color(0x52000000));
 
       await tester.tap(_action('OK'));
       await tester.pumpAndSettle();

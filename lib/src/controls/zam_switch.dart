@@ -7,7 +7,9 @@ part of '../controls.dart';
 /// never rests on hue alone:
 ///
 /// * On: a `primaryControl` track with a thumb in the color that reads best
-///   on it.
+///   on it. The iOS thumb stays white, so under the iOS rules the track
+///   moves to reach 3:1 on the page and the off track, and the thumb 3:1 on
+///   it.
 /// * Off: a `muted` track with a `mutedControl` edge and a smaller thumb of
 ///   that color. The edge gives the track its 3:1 boundary.
 ///

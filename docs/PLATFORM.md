@@ -1,6 +1,6 @@
 # Platform rules
 
-This file describes the platform-adaptive release, zam_ui 0.5.0, as built.
+This file describes the platform-adaptive release, zam_ui 0.5.1, as built.
 It states what stays the same on every platform, what adapts, the values each platform uses and where each value comes from.
 
 ## Identity and platform
@@ -141,6 +141,7 @@ The same citations sit next to each value in `lib/src/tokens/zam_platform_metric
 | `stateLayerSize` | 0 (none) | iOS draws no state layer | 40 | `material/constants.dart` `kRadialReactionRadius` 20 |
 | `pressDuration` | 120 ms | `cupertino/button.dart` `kFadeOutDuration` | 200 ms | `material/ink_highlight.dart` `_kDefaultHighlightFadeDuration` |
 | `releaseDuration` | 180 ms | `cupertino/button.dart` `kFadeInDuration` | 200 ms | `material/ink_highlight.dart` `_kDefaultHighlightFadeDuration` |
+| `modalBarrierColor(brightness)` | black at 0.2 (`0x33000000`) in light, 0.48 (`0x7A000000`) in dark | `cupertino/route.dart` `kCupertinoModalBarrierColor`, a `CupertinoDynamicColor.withBrightness` (`cupertino/colors.dart`) | black at 0.32 (`0x52000000`) in both | `material/color_scheme.dart` `scrim` (black), at Compose Material 3 `ScrimTokens.ContainerOpacity` 0.32 |
 
 ### Where the SDK disagrees with the brief
 
@@ -149,6 +150,8 @@ The same citations sit next to each value in `lib/src/tokens/zam_platform_metric
   The 4 second display time (`_snackBarDisplayDuration`) matches.
 - `material/constants.dart` `kToolbarHeight` is 56, the Material 2 height.
   The M3 top app bar is 64, from `_AppBarDefaultsM3`, and that is the value used.
+- `material/dialog.dart` and `material/bottom_sheet.dart` default the barrier to `Colors.black54`, the Material 2 scrim.
+  The M3 scrim is the `scrim` role, black, at 0.32, which Flutter does not encode as a constant, so the value comes from Compose Material 3 `ScrimTokens.ContainerOpacity`.
 
 ## Type scale
 
@@ -228,12 +231,29 @@ Tap targets come from `context.zam.metrics.minTapTarget`, and every widget lays 
 `palette.primaryText`, the accent as text and icons, reaches 4.5:1 on the background and the card by default.
 When `ZamSurfaceColors.primaryText` is null, zam_ui moves the primary color's OKLCH lightness just far enough to reach 4.5:1 on both, keeping its hue, with `ZamOklchColor.withContrast`.
 A primary that already reaches 4.5:1 is used as it is, and an explicit `primaryText` is never changed.
-The active iOS navigation label sits on the bar's highlight, which differs from the card, so `ZamNavigationBar` moves `primaryText` the same way to reach 4.5:1 on that highlight.
+The active iOS navigation label and icon sit on the translucent capsule taken over the page background, and on the highlight while it is behind them, so `ZamNavigationBar` moves `primaryText` the same way to reach 4.5:1 on both.
 
 Framed text fields, select triggers, search fields and filter pills edge in `palette.mutedControl`, the role the checkbox and the switch already use.
 It defaults to `mutedForeground`, which reaches 4.8:1 on the light background and card, 4.4:1 on light `muted`, 6.9:1 or more on the dark and OLED background and card, and 5.8:1 on dark `muted`.
 The edge stays a hairline, so the look stays calm, and no new role was added.
 `palette.border` and `palette.input` measure 1.0:1 to 1.4:1 on the surfaces, so they stay for decorative edges only, such as card, dialog and sheet borders and dividers.
+
+A selected `ZamFilterPill` fills with `palette.primaryControl`, moved with `ZamOklchColor.withContrast` to reach 3:1 on the background and the card.
+An idle pill is transparent, so the selected fill differs from an idle pill and from the page by 3:1, and its label is the black or white that reads on it at 4.5:1 or more.
+The 0.5.0 fill, `secondary`, measured 1.0:1 to 2.1:1 on the page for the tested seeds.
+
+The iOS `ZamSwitch` keeps the white thumb, a platform trait, and moves its on-track instead.
+The on-track takes `palette.primaryControl` to 3:1 on the background and `muted`, the off-track fill, then darkens it, where needed, until the white thumb reaches 3:1 on it.
+A pastel accent in a dark theme took the white thumb to 1.4:1 to 2.5:1 in 0.5.0, and now measures 3.0:1, with the track at 6.5:1 or more on the page and 4.9:1 on `muted`.
+A hairline thumb edge was not used, because the same pastels as an unchanged `primaryControl` in light mode left the track itself at 1.4:1 to 2.5:1 on the page, which only a derived track fixes, and the thumb keeps its platform look.
+
+Kit text keeps its words whole at large text sizes.
+`ZamDialog` titles and messages, toast titles and `Text` descriptions, `ZamListTile` titles and subtitles, and `ZamSectionHeader` and `ZamScreenHeader` titles and subtitles follow the system text size only as far as their widest word fits their width.
+Each lowers the scale for that text alone, one hundredth at a time, and never below the default size, where a word that still does not fit wraps.
+The widest word is the widest run the text engine cannot break, so the fit holds in every script.
+`ZamNavigationBar` labels count as one word, so a label shrinks to fit its slot, down to the default size, before it ends in an ellipsis, and the long-press tooltip shows it at the full text size.
+
+The `ZamSearchField` text field's semantics node covers the whole field, at least `minTapTarget` tall, as the framed `ZamTextField`'s node covers its box.
 
 `test/src/tokens/zam_contrast_test.dart` checks both across several seeds and all three modes.
 
@@ -248,7 +268,7 @@ Everything not listed stays zam_ui's own on both.
   Only iOS scrolls to the top on a status bar tap.
 - `ZamNavigationBar` with `ZamNavigationDestination`s: on iOS a translucent, blurred capsule floats 16 from the screen edges, 50 tall, with 30 icons and a faint highlight that slides behind the active tab.
   On Android a full-width 80-tall bar on the card color has the M3 pill indicator (64 x 32, `material/navigation_bar.dart` `_kIndicatorWidth`, `_kIndicatorHeight`) in a soft accent tint behind the active icon, with 24 icons.
-  On both the active destination shows in the accent and SemiBold, at 4.5:1 on what it sits on, labels use `caption` up to 1.3x text, and a long press shows the full label.
+  On both the active destination shows in the accent and SemiBold, at 4.5:1 on what it sits on, labels use `caption` up to 1.3x text and shrink to fit their slot, and a long press shows the full label.
 - `ZamScreenHeader`: on iOS a 44 top bar with a back chevron and label, then the title as a leading large title in the room up to 96, with 32 icons.
   On Android a 64 M3 top app bar with a back arrow and the title leading in the `title` role, with 24 icons.
   zam_ui does not draw the M3 152 large top bar, because its Android header keeps the title in the bar.
@@ -266,25 +286,31 @@ Everything not listed stays zam_ui's own on both.
   Small uses `compactButtonPadding` on both, and a button shorter than `minTapTarget` keeps a hit area that size.
 - `ZamIconButton`: on iOS a 44 square on the large radius, and on Android a 40 circle in a 48 hit area.
 - `ZamFilterPill`: a `compactButtonHeight` capsule (28 on iOS, 32 on Android) with `compactButtonPadding` inside a `minTapTarget` hit area.
+  A selected pill fills with the accent control color on both.
 - `ZamCheckbox`: on iOS a 22 box whose content dims while pressed, and on Android an 18 box in a `stateLayerSize` state layer.
   The box keeps zam_ui's rounded square.
 - `ZamSwitch`: on iOS a 51 x 31 track (`cupertino/switch.dart`) whose thumb stretches while pressed, and on Android a 52 x 32 track (`material/switch.dart`) whose thumb grows in a state layer.
   Both use zam_ui colors for the track and sit in a `minTapTarget` hit area.
-  The iOS thumb is always white with the soft shadow of `cupertino/thumb_painter.dart` (`ZamShadowTokens.switchThumb`), a platform trait, and the Android thumb is the black or white that reads on the track.
+  The iOS thumb is always white with the soft shadow of `cupertino/thumb_painter.dart` (`ZamShadowTokens.switchThumb`), a platform trait, on an on-track that reaches 3:1 with it, and the Android thumb is the black or white that reads on the track.
 - `ZamTapTarget`: gives a child a hit area of at least `minTapTarget` without changing its drawn size.
 - `ZamTextField` with `framed`, and `ZamFormField`: the box is `fieldHeight` tall, 44 on iOS and 56 on Android, with `fieldPadding`, and the label sits above the field on both.
 - `ZamSearchField`: on iOS 36 tall on a 10 radius with an 18 icon, and on Android 56 tall as a stadium with a 24 icon.
+  On both its semantics node fills a `minTapTarget` tall hit area.
 - `ZamSelect`: the trigger matches a framed text field, and the options open in a list below it, or above it without room, on both.
 - `ZamDialog` with `ZamDialogAction`s, on `ZamDialogSurface`: on iOS a 270-wide alert with radius 14, padding 20, centered text and 45-tall actions, side by side split by a hairline or stacked.
   On Android a 280 to 560 wide dialog with radius 28, padding 24, leading text and 40-tall text actions at the trailing edge in a 48 hit area.
 - `showZamSheet`: on iOS top radius 12 with a 36 x 5 grabber 5 below the edge in a 15 band, and no width cap.
   On Android top radius 28 with a 32 x 4 handle in a 48 row and a 640 maximum width.
+- `showZamDialog` and `showZamSheet` dim the screen with `modalBarrierColor` for the active brightness unless the app passes `barrierColor`.
 - `ZamToast`: on iOS a compact capsule enters below the status bar, with radius 24.
   On Android a snack bar on the inverse surface enters at the bottom across the width, one line 48 tall.
   Its action draws in the inverse roles, as M3 inversePrimary does, so a ghost, outline or link button reaches 4.5:1 on that surface.
   It keeps zam_ui's toast radius 12 instead of the M3 snack bar's 4, as part of zam_ui's look.
-  A bottom toast sits 16 above the highest `ZamScaffold` bottom bar on screen, or 16 above the safe area without one.
+  A bottom toast sits 16 above the highest of the safe area, the highest `ZamScaffold` bottom bar on screen and the keyboard.
   A bar under a route that another opaque route covers does not count.
+  A top toast sits 16 below the status bar.
+  An app's `offset` in `ZamToast.showCustom` adds to that placement, so an app needs no avoidance of its own for the bar or the keyboard.
+  The toast is placed when it shows, and a keyboard that opens or closes while it shows does not move it.
 - Pages, dialogs, sheets and toasts appear at once when the platform asks to reduce motion, and a released iOS back swipe settles at once.
   The swipe itself still follows the finger.
 - `ZamApp` sets the system bar style for the active brightness: transparent status and navigation bars for edge to edge, with dark icons on a light theme and light icons on a dark one.
