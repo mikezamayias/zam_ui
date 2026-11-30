@@ -12,6 +12,7 @@ class ExampleControls extends StatefulWidget {
 class _ExampleControlsState extends State<ExampleControls> {
   final _items = <String>['Color', 'Type', 'Motion', 'Spacing'];
   bool _checked = true;
+  bool _switched = false;
   String? _group;
   int _taps = 0;
 
@@ -85,6 +86,17 @@ class _ExampleControlsState extends State<ExampleControls> {
                       ),
                       SizedBox(width: theme.spacing.sm),
                       const Text('Remind me'),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      ZamSwitch(
+                        value: _switched,
+                        semanticLabel: 'Daily summary',
+                        onChanged: (value) => setState(() => _switched = value),
+                      ),
+                      SizedBox(width: theme.spacing.sm),
+                      const Text('Daily summary'),
                     ],
                   ),
                   SizedBox(height: theme.spacing.md),

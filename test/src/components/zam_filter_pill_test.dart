@@ -57,7 +57,7 @@ void main() {
       await _pumpPill(tester, label: 'A');
 
       final pill = tester.getSize(find.byType(ZamFilterPill));
-      final minTarget = testTheme.sizes.minTapTarget;
+      final minTarget = testTheme.metrics.minTapTarget;
       expect(pill, Size(minTarget, minTarget));
     });
 
@@ -80,8 +80,8 @@ void main() {
         tester.element(find.text('All')),
       );
       final line = style.fontSize! * style.height! * 3;
-      final padding = testTheme.spacing(1.5) * 2;
-      expect(pill.height, greaterThan(testTheme.sizes.minTapTarget));
+      final padding = testTheme.spacing.xs * 2;
+      expect(pill.height, greaterThan(testTheme.metrics.minTapTarget));
       expect(pill.height, closeTo(line + padding, 0.5));
     });
   });

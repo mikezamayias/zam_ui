@@ -56,19 +56,37 @@ class _ZamSelectState<T> extends State<ZamSelect<T>> {
   // option list as its child and supplies the focus and tap actions. This
   // annotation sits inside the trigger, so it merges into that node and adds
   // the role, the name, the value and the expanded state.
-  Widget _trigger(Widget visible, {required String? valueLabel}) =>
-      ListenableBuilder(
-        listenable: _popover,
-        builder: (context, child) => Semantics(
-          button: true,
-          enabled: true,
-          expanded: _popover.isOpen,
-          label: widget.semanticLabel,
-          value: valueLabel,
-          child: child,
-        ),
-        child: ExcludeSemantics(child: visible),
-      );
+  // The text takes the field's body role, and the placeholder the
+  // palette's placeholder color, as in a framed ZamTextField.
+  Widget _trigger(
+    Widget visible, {
+    required String? valueLabel,
+    bool placeholder = false,
+  }) => ListenableBuilder(
+    listenable: _popover,
+    builder: (context, child) => Semantics(
+      button: true,
+      enabled: true,
+      expanded: _popover.isOpen,
+      label: widget.semanticLabel,
+      value: valueLabel,
+      child: child,
+    ),
+    child: ExcludeSemantics(
+      child: Builder(
+        builder: (context) {
+          final palette = context.zamPalette;
+          return DefaultTextStyle.merge(
+            style: context.zam.typography.body(
+              context,
+              color: placeholder ? palette.placeholderText : palette.foreground,
+            ),
+            child: visible,
+          );
+        },
+      ),
+    ),
+  );
 
   Widget _content(ZamSelectOption<T> option, ZamThemeData theme) {
     final label = Text(
@@ -95,7 +113,13 @@ class _ZamSelectState<T> extends State<ZamSelect<T>> {
     final strokes = theme.strokes;
     final radius = theme.radius.md;
     final ring = strokes.focusRing;
-    final tapTarget = theme.sizes.minTapTarget;
+    final tapTarget = theme.metrics.minTapTarget;
+    final body = theme.typography.body(context);
+    // The side padding of a framed ZamTextField.
+    final sidePadding = switch (theme.platform) {
+      ZamPlatform.ios => theme.spacing(3),
+      ZamPlatform.android => theme.spacing.md,
+    };
     final chosen = _chosen;
 
     final select = ShadSelect<T>(
@@ -103,8 +127,8 @@ class _ZamSelectState<T> extends State<ZamSelect<T>> {
       popoverController: _popover,
       focusNode: _focusNode,
       enabled: _enabled,
-      minHeight: tapTarget,
-      padding: theme.insets.symmetric(horizontal: theme.spacing(3)),
+      minHeight: theme.metrics.fieldHeight,
+      padding: theme.insets.symmetric(horizontal: sidePadding),
       decoration: ShadDecoration(
         border: ShadBorder.all(
           width: strokes.hairline,
@@ -130,6 +154,7 @@ class _ZamSelectState<T> extends State<ZamSelect<T>> {
           overflow: TextOverflow.ellipsis,
         ),
         valueLabel: widget.placeholder,
+        placeholder: true,
       ),
       selectedOptionBuilder: (context, value) {
         for (final option in widget.options) {
@@ -158,7 +183,16 @@ class _ZamSelectState<T> extends State<ZamSelect<T>> {
                 constraints: BoxConstraints(minHeight: tapTarget),
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: _content(option, theme),
+                  // The body size without a color, so shad's highlight
+                  // color still applies.
+                  child: DefaultTextStyle.merge(
+                    style: TextStyle(
+                      fontSize: body.fontSize,
+                      height: body.height,
+                      letterSpacing: body.letterSpacing,
+                    ),
+                    child: _content(option, theme),
+                  ),
                 ),
               ),
             ),

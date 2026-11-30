@@ -83,8 +83,8 @@ class _ZamTextFieldState extends State<ZamTextField> {
     final shadTheme = ShadTheme.of(context);
     final palette = context.zamPalette;
     final zeroInsets = context.zam.insets.zero;
-    final textStyle = shadTheme.textTheme.muted
-        .copyWith(color: palette.foreground)
+    final textStyle = context.zam.typography
+        .body(context, color: palette.foreground)
         .merge(shadTheme.inputTheme.style)
         .merge(widget.style);
     final placeholderStyle = textStyle
@@ -167,7 +167,7 @@ class _ZamTextFieldState extends State<ZamTextField> {
             },
           );
 
-    final field = Stack(
+    Widget field = Stack(
       alignment: widget.verticalAlignment,
       children: [
         // A tap where the field is taller than its text, such as below a
@@ -185,6 +185,7 @@ class _ZamTextFieldState extends State<ZamTextField> {
     );
 
     final canEdit = widget.enabled && !widget.readOnly;
+    if (widget.framed) field = _frame(context, field, canEdit: canEdit);
     final semanticsMaxLength = widget.maxLength != null && widget.maxLength! > 0
         ? widget.maxLength
         : null;
@@ -212,6 +213,78 @@ class _ZamTextFieldState extends State<ZamTextField> {
             // user moves to the field on the web.
             onFocus: widget.enabled ? _requestKeyboard : null,
             child: child,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // The kit's field box. Sources, in the Flutter 3.50 SDK at
+  // packages/flutter/lib/src: the height is ZamPlatformMetrics.fieldHeight.
+  // The Android side padding 16 and vertical padding 16 are the M3 text
+  // field content padding, so one 24 line fills the 56 box exactly. iOS
+  // uses the 12 side padding of the kit's search field.
+  // ponytail: the paddings move into ZamPlatformMetrics as fieldPadding.
+  Widget _frame(BuildContext context, Widget field, {required bool canEdit}) {
+    final theme = context.zam;
+    final palette = context.zamPalette;
+    final radius = theme.radius.md;
+    final padding = switch (theme.platform) {
+      ZamPlatform.ios => theme.insets.symmetric(
+        horizontal: theme.spacing(3),
+        vertical: theme.spacing.sm,
+      ),
+      ZamPlatform.android => theme.insets.symmetric(
+        horizontal: theme.spacing.md,
+        vertical: theme.spacing.md,
+      ),
+    };
+
+    return Opacity(
+      opacity: widget.enabled ? 1 : theme.opacities.disabled,
+      // Taps in the padding count as taps inside the field, so they do not
+      // take focus away from it.
+      child: TextFieldTapRegion(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTap: canEdit ? _requestKeyboard : null,
+          child: ListenableBuilder(
+            listenable: _focusNode,
+            child: Padding(padding: padding, child: field),
+            builder: (context, child) => ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: theme.metrics.fieldHeight,
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: radius,
+                  border: Border.fromBorderSide(
+                    theme.strokes.border(palette.input),
+                  ),
+                ),
+                // The ring is drawn over the border instead of widening it.
+                child: DecoratedBox(
+                  position: DecorationPosition.foreground,
+                  decoration: BoxDecoration(
+                    borderRadius: radius,
+                    border: _focusNode.hasFocus
+                        ? Border.fromBorderSide(
+                            BorderSide(
+                              color: palette.ring,
+                              width: theme.strokes.focusRing,
+                            ),
+                          )
+                        : null,
+                  ),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    heightFactor: 1,
+                    child: child,
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),

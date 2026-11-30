@@ -312,7 +312,8 @@ void main() {
 
         final box = _box(tester);
         expect(box.color, palette.card);
-        expect(box.borderRadius, testTheme.radius.md);
+        // The test platform follows the Android rules, a stadium.
+        expect(box.borderRadius, testTheme.radius.pill);
         expect(
           box.border,
           Border.fromBorderSide(testTheme.strokes.border(palette.border)),

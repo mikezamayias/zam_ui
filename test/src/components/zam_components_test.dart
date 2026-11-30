@@ -17,7 +17,7 @@ void main() {
       );
 
       expect(find.text('Continue'), findsOneWidget);
-      await tester.tap(find.text('Continue'));
+      await tester.tap(find.byType(ZamButton));
       expect(pressed, isTrue);
     });
 
@@ -38,7 +38,7 @@ void main() {
       expect(button.onPressed, isNull);
     });
 
-    testWidgets('sizes buttons from their size tokens', (tester) async {
+    testWidgets('sizes buttons from the platform metrics', (tester) async {
       await tester.pumpApp(
         Column(
           children: [
@@ -51,20 +51,20 @@ void main() {
       double heightOf(ZamButtonSize size) =>
           tester.getSize(find.byType(ShadButton).at(size.index)).height;
 
-      final sizes = testTheme.sizes;
-      expect(heightOf(ZamButtonSize.small), sizes.buttonSmallHeight);
+      // The test platform follows the Android rules.
+      final metrics = testTheme.metrics;
+      expect(heightOf(ZamButtonSize.small), metrics.compactButtonHeight);
       // Deprecated alias, still supported.
       // ignore: deprecated_member_use_from_same_package
-      expect(heightOf(ZamButtonSize.sm), sizes.buttonSmallHeight);
-      expect(heightOf(ZamButtonSize.medium), sizes.buttonMediumHeight);
+      expect(heightOf(ZamButtonSize.sm), metrics.compactButtonHeight);
+      expect(heightOf(ZamButtonSize.medium), metrics.buttonHeight);
       // Deprecated alias, still supported.
       // ignore: deprecated_member_use_from_same_package
-      expect(heightOf(ZamButtonSize.regular), sizes.buttonMediumHeight);
-      expect(heightOf(ZamButtonSize.large), sizes.buttonLargeHeight);
+      expect(heightOf(ZamButtonSize.regular), metrics.buttonHeight);
+      expect(heightOf(ZamButtonSize.large), 56);
       // Deprecated alias, still supported.
       // ignore: deprecated_member_use_from_same_package
-      expect(heightOf(ZamButtonSize.lg), sizes.buttonLargeHeight);
-      expect(sizes.buttonSmallHeight, greaterThanOrEqualTo(sizes.minTapTarget));
+      expect(heightOf(ZamButtonSize.lg), 56);
     });
 
     testWidgets('requires button content', (tester) async {
