@@ -217,6 +217,56 @@ void main() {
         handle.dispose();
       });
 
+      for (final textScale in [1.0, 3.2]) {
+        testWidgets('sets the subtitle right under the title at '
+            '${textScale}x text', (tester) async {
+          const title = 'Ρυθμίσεις';
+          const subtitle = 'Λογαριασμός και';
+          await _pump(
+            tester,
+            ZamScreenHeader(title: title, subtitle: subtitle, onBack: () {}),
+            platform: platform,
+            textScale: textScale,
+          );
+
+          expect(tester.takeException(), isNull);
+          final header = tester.getRect(find.byType(ZamScreenHeader));
+          final titleBox = tester.getRect(find.text(title));
+          final subtitleBox = tester.getRect(find.text(subtitle));
+          // One unit: the same start inset, and a 2 gap.
+          expect(subtitleBox.left, titleBox.left);
+          expect(subtitleBox.top - titleBox.bottom, 2);
+          expect(
+            header.contains(subtitleBox.bottomRight - const Offset(1, 1)),
+            isTrue,
+          );
+          final style = _style(tester, subtitle);
+          expect(
+            style.color,
+            testTheme.palette(Brightness.light).mutedForeground,
+          );
+          expect(style.fontSize, platform == ZamPlatform.ios ? 15 : 14);
+          final metrics = ZamPlatformMetrics.of(platform);
+          if (platform == ZamPlatform.android) {
+            // Title and subtitle share the 64 bar at the default size, and
+            // the bar grows with them at large text.
+            final bar = tester.getRect(find.byKey(_bar));
+            expect(bar.top, lessThanOrEqualTo(titleBox.top));
+            expect(bar.bottom, greaterThanOrEqualTo(subtitleBox.bottom));
+            if (textScale == 1) {
+              expect(header.height, metrics.topBarHeight);
+            } else {
+              expect(header.height, greaterThan(metrics.topBarHeight));
+            }
+          } else {
+            expect(
+              titleBox.top,
+              greaterThanOrEqualTo(tester.getRect(find.byKey(_bar)).bottom),
+            );
+          }
+        });
+      }
+
       testWidgets('grows without overflow at 1.3x text', (tester) async {
         await _pump(
           tester,

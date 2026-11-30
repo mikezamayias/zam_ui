@@ -113,10 +113,14 @@ class ZamNavigationBar extends StatelessWidget {
         math.max(safeArea.right, margin),
         margin,
       ),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
+      // The shadow is drawn only outside the capsule, as iOS draws its tab
+      // bar's, so it never shows through the translucent fill and darkens
+      // what the labels sit on.
+      child: CustomPaint(
+        painter: _ZamOuterShadowPainter(
+          shadows: theme.shadows.nav(palette.brightness),
           borderRadius: shape,
-          boxShadow: theme.shadows.nav(palette.brightness),
+          textDirection: Directionality.of(context),
         ),
         child: ClipRRect(
           borderRadius: shape,
@@ -207,20 +211,90 @@ class ZamNavigationBar extends StatelessWidget {
   }
 }
 
+/// Paints [shadows] around a box with [borderRadius], clipped away from the
+/// box itself, so a translucent box above it shows none of them.
+class _ZamOuterShadowPainter extends CustomPainter {
+  const _ZamOuterShadowPainter({
+    required this.shadows,
+    required this.borderRadius,
+    required this.textDirection,
+  });
+
+  final List<BoxShadow> shadows;
+  final BorderRadiusGeometry borderRadius;
+  final TextDirection textDirection;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (shadows.isEmpty) return;
+    final rect = Offset.zero & size;
+    final radius = borderRadius.resolve(textDirection);
+    // As far as any shadow reaches, so the clip keeps all of it.
+    final reach = shadows.fold<double>(
+      0,
+      (reach, shadow) => math.max(
+        reach,
+        shadow.offset.distance +
+            shadow.spreadRadius.abs() +
+            shadow.blurRadius * 2,
+      ),
+    );
+    canvas
+      ..save()
+      ..clipPath(
+        Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRect(rect.inflate(reach))
+          ..addRRect(radius.toRRect(rect)),
+      );
+    // BoxDecoration's shadow geometry: the box moved by the offset and
+    // grown by the spread, on the same radius.
+    for (final shadow in shadows) {
+      canvas.drawRRect(
+        radius.toRRect(
+          rect.shift(shadow.offset).inflate(shadow.spreadRadius),
+        ),
+        shadow.toPaint(),
+      );
+    }
+    canvas.restore();
+  }
+
+  // Hits go to the capsule alone, so a tap beside its rounded corners
+  // reaches the content under the floating bar.
+  @override
+  bool? hitTest(Offset position) => false;
+
+  @override
+  bool shouldRepaint(_ZamOuterShadowPainter oldDelegate) =>
+      !listEquals(oldDelegate.shadows, shadows) ||
+      oldDelegate.borderRadius != borderRadius ||
+      oldDelegate.textDirection != textDirection;
+}
+
 /// The accent on the iOS capsule, moved to keep 4.5:1 both on the capsule
 /// and on the highlight, which is lighter than the capsule in dark mode and
 /// darker in light mode. The label sits on the bare capsule while the
 /// highlight slides. The capsule's translucent card is taken over the page
 /// background.
+///
+/// Each blend is taken as the 8-bit color the screen holds, as the accent
+/// already is, so the ratio holds on the drawn pixels and not only on the
+/// exact blend, which can sit a fraction of a step lighter or darker.
 Color _onCapsule(ZamThemeData theme, ZamPalette palette) {
   final opacities = theme.opacities;
-  final capsule = Color.alphaBlend(
-    opacities.apply(palette.card, opacities.high),
-    palette.background,
+  Color drawn(Color color) => Color(color.toARGB32());
+  final capsule = drawn(
+    Color.alphaBlend(
+      opacities.apply(palette.card, opacities.high),
+      palette.background,
+    ),
   );
-  final highlight = Color.alphaBlend(
-    opacities.apply(palette.foreground, opacities.pressed),
-    capsule,
+  final highlight = drawn(
+    Color.alphaBlend(
+      opacities.apply(palette.foreground, opacities.pressed),
+      capsule,
+    ),
   );
   return ZamOklchColor.withContrast(
     palette.primaryText,

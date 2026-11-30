@@ -12,7 +12,10 @@ part of '../components.dart';
 ///   [ZamPlatformMetrics.minTapTarget] hit area, with a SemiBold label.
 ///
 /// The label takes the accent color, or the destructive color when
-/// [destructive] is set.
+/// [destructive] is set. At large text sizes it follows the system text size
+/// only as far as its widest word fits, never below the default size. Under
+/// the iOS rules the actions stack first when a label at the system text
+/// size does not fit half the row.
 class ZamDialogAction extends StatelessWidget {
   /// Creates a [ZamDialogAction].
   const ZamDialogAction({
@@ -91,10 +94,14 @@ class ZamDialogAction extends StatelessWidget {
     final theme = context.zam;
     final metrics = theme.metrics;
     final enabled = onPressed != null;
-    final text = Text(
-      label,
-      textAlign: TextAlign.center,
-      style: _style(context, isDefault: isDefault, destructive: destructive),
+    // At large text sizes the label keeps its words whole, as the dialog's
+    // title and message do.
+    final text = _ZamWholeWords(
+      child: Text(
+        label,
+        textAlign: TextAlign.center,
+        style: _style(context, isDefault: isDefault, destructive: destructive),
+      ),
     );
     final padded = ConstrainedBox(
       constraints: BoxConstraints(minHeight: metrics.dialogActionHeight),
