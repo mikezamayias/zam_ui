@@ -8,7 +8,7 @@ import '../../helpers/pump_app.dart';
 
 /// A parent that owns the value, as an app would.
 class _Host extends StatefulWidget {
-  const _Host({this.changes, this.enabled = true, this.focusNode});
+  const _Host({super.key, this.changes, this.enabled = true, this.focusNode});
 
   final List<bool>? changes;
   final bool enabled;
@@ -65,10 +65,40 @@ Finder get _track => find.descendant(
   matching: find.byType(CustomPaint),
 );
 
+/// The track and its edge, then on iOS the thumb shadows, which the thumb
+/// paints over.
+PaintPattern _upToThumb(ZamPlatform platform, {Color? track}) {
+  final pattern = paints
+    ..rrect(color: track)
+    ..rrect(color: track);
+  if (platform == ZamPlatform.ios) {
+    for (final _ in testTheme.shadows.switchThumb) {
+      pattern.rrect();
+    }
+  }
+  return pattern;
+}
+
 void main() {
   const tracks = {
     ZamPlatform.ios: Size(51, 31),
     ZamPlatform.android: Size(52, 32),
+  };
+  // The thumb at the on end: its centre half the track height in from the
+  // trailing end, at the on size (27 on iOS, 24 on Android).
+  final onThumbs = {
+    ZamPlatform.ios: RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: const Offset(51 - 15.5, 15.5),
+        width: 27,
+        height: 27,
+      ),
+      const Radius.circular(13.5),
+    ),
+    ZamPlatform.android: RRect.fromRectAndRadius(
+      Rect.fromCenter(center: const Offset(52 - 16, 16), width: 24, height: 24),
+      const Radius.circular(12),
+    ),
   };
 
   for (final platform in ZamPlatform.values) {
@@ -163,14 +193,16 @@ void main() {
         setOuter(() => value = true);
         await tester.pumpAndSettle();
 
-        // Fully on paints the on track and the on thumb.
+        // Fully on paints the on track and the on thumb: white on iOS, and
+        // the readable black or white on Android.
         final palette = testTheme.palette(Brightness.light);
         expect(
           _track.first,
-          paints
-            ..rrect(color: palette.primaryControl)
-            ..rrect(color: palette.primaryControl)
-            ..rrect(color: ZamColorUtils.readableOn(palette.primaryControl)),
+          _upToThumb(platform, track: palette.primaryControl)..rrect(
+            color: platform == ZamPlatform.ios
+                ? ZamColorUtils.white
+                : ZamColorUtils.readableOn(palette.primaryControl),
+          ),
         );
       });
 
@@ -272,9 +304,11 @@ void main() {
         await tester.pump(const Duration(milliseconds: 11));
         expect(tester.hasRunningAnimations, isFalse);
 
+        final changes = <bool>[];
         await _pump(
           tester,
-          const _Host(),
+          // A fresh host, so the switch starts off again.
+          _Host(key: UniqueKey(), changes: changes),
           platform: platform,
           reduceMotion: true,
         );
@@ -282,6 +316,14 @@ void main() {
         await tester.pump();
         await tester.pump();
         expect(tester.hasRunningAnimations, isFalse);
+        // The value flipped and the thumb already sits at its on end, at
+        // full size, without another frame of motion.
+        expect(changes, [true]);
+        expect(tester.widget<ZamSwitch>(find.byType(ZamSwitch)).value, isTrue);
+        expect(
+          _track.first,
+          _upToThumb(platform)..rrect(rrect: onThumbs[platform]),
+        );
       });
 
       testWidgets('does not overflow at 1.3x text', (tester) async {
@@ -289,6 +331,67 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(tester.getSize(_track.first), tracks[platform]);
       });
+    });
+  }
+
+  for (final (name, theme, mode) in [
+    ('light', testTheme, ZamThemeMode.light),
+    ('dark', testTheme, ZamThemeMode.dark),
+    ('OLED', testTheme.copyWith(oled: true), ZamThemeMode.dark),
+  ]) {
+    for (final value in [false, true]) {
+      testWidgets('the iOS thumb is white with a soft shadow in $name, '
+          '${value ? 'on' : 'off'}', (tester) async {
+        await tester.pumpWidget(
+          ZamApp(
+            theme: theme.copyWith(platform: ZamPlatform.ios),
+            themeMode: mode,
+            home: Center(
+              child: ZamSwitch(value: value, onChanged: (_) {}),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // The shadows paint below the thumb, then the thumb paints white.
+        var pattern = paints
+          ..rrect()
+          ..rrect();
+        for (final shadow in theme.shadows.switchThumb) {
+          pattern = pattern..rrect(color: shadow.color);
+        }
+        pattern = pattern..rrect(color: ZamColorUtils.white);
+        expect(_track.first, pattern);
+      });
+    }
+
+    testWidgets('the Android on thumb keeps its Material 3 color in $name', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        ZamApp(
+          theme: theme.copyWith(platform: ZamPlatform.android),
+          themeMode: mode,
+          home: Center(child: ZamSwitch(value: true, onChanged: (_) {})),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final palette = theme.palette(
+        mode == ZamThemeMode.light ? Brightness.light : Brightness.dark,
+      );
+      final thumb = ZamColorUtils.readableOn(palette.primaryControl);
+      expect(
+        _track.first,
+        paints
+          ..rrect(color: palette.primaryControl)
+          ..rrect(color: palette.primaryControl)
+          ..rrect(color: thumb),
+      );
+      expect(
+        ZamColorUtils.contrastRatio(thumb, palette.primaryControl),
+        greaterThanOrEqualTo(4.5),
+      );
     });
   }
 

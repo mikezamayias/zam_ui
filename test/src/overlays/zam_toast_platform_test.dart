@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zam_ui/zam_ui.dart';
@@ -213,6 +214,59 @@ void main() {
       );
       await tester.pumpAndSettle(const Duration(seconds: 5));
     });
+
+    for (final (name, theme, mode) in [
+      ('light', testTheme, ZamThemeMode.light),
+      ('dark', testTheme, ZamThemeMode.dark),
+      ('OLED', testTheme.copyWith(oled: true), ZamThemeMode.dark),
+    ]) {
+      for (final variant in [
+        ZamButtonVariant.ghost,
+        ZamButtonVariant.outline,
+        ZamButtonVariant.link,
+      ]) {
+        testWidgets('a ${variant.name} action reaches 4.5:1 on the inverse '
+            'surface in $name', (tester) async {
+          late BuildContext context;
+          await tester.pumpWidget(
+            ZamApp(
+              theme: theme.copyWith(platform: platform),
+              themeMode: mode,
+              home: Builder(
+                builder: (ctx) {
+                  context = ctx;
+                  return const SizedBox.expand();
+                },
+              ),
+            ),
+          );
+          ZamToast.show(
+            context,
+            title: 'Message archived',
+            action: ZamButton(
+              label: 'Undo',
+              variant: variant,
+              size: ZamButtonSize.small,
+              onPressed: () {},
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          final surface = tester.widget<DecoratedBox>(_surface).decoration;
+          final surfaceColor = (surface as BoxDecoration).color!;
+          final label = tester.renderObject<RenderParagraph>(
+            find.text('Undo'),
+          );
+          final color = label.text.style!.color!;
+          expect(color.a, 1);
+          expect(
+            _contrast(color, surfaceColor),
+            greaterThanOrEqualTo(4.5),
+          );
+          await tester.pumpAndSettle(const Duration(seconds: 5));
+        });
+      }
+    }
 
     for (final (name, theme, brightness) in [
       ('light', testTheme, Brightness.light),

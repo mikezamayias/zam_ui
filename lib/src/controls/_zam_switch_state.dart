@@ -130,8 +130,15 @@ class _ZamSwitchState extends State<ZamSwitch> with TickerProviderStateMixin {
     final metrics = theme.metrics;
     final geometry = _zamSwitchGeometry(theme.platform);
     final enabled = _enabled;
-    // Black or white, whichever reads best on the track: at least 4.5:1.
-    final onThumb = ZamColorUtils.readableOn(palette.primaryControl);
+    final ios = theme.platform == ZamPlatform.ios;
+    // iOS: the thumb is always white with a soft shadow, a platform trait
+    // (cupertino/switch.dart thumbColor CupertinoColors.white).
+    // Android: black or white, whichever reads best on the track, at least
+    // 4.5:1, and the off thumb in the control neutral.
+    final onThumb = ios
+        ? theme.colors.white
+        : ZamColorUtils.readableOn(palette.primaryControl);
+    final offThumb = ios ? theme.colors.white : palette.mutedControl;
 
     final painted = CustomPaint(
       size: geometry.track,
@@ -145,6 +152,8 @@ class _ZamSwitchState extends State<ZamSwitch> with TickerProviderStateMixin {
         offEdge: palette.mutedControl,
         onTrack: palette.primaryControl,
         onThumb: onThumb,
+        offThumb: offThumb,
+        thumbShadows: ios ? theme.shadows.switchThumb : const <BoxShadow>[],
         stateLayer: theme.opacities.apply(
           palette.foreground,
           metrics.pressedLayerOpacity,
@@ -219,6 +228,8 @@ class _ZamSwitchPainter extends CustomPainter {
     required this.offEdge,
     required this.onTrack,
     required this.onThumb,
+    required this.offThumb,
+    required this.thumbShadows,
     required this.stateLayer,
     required this.focusRing,
     required this.focusRingWidth,
@@ -233,6 +244,8 @@ class _ZamSwitchPainter extends CustomPainter {
   final Color offEdge;
   final Color onTrack;
   final Color onThumb;
+  final Color offThumb;
+  final List<BoxShadow> thumbShadows;
   final Color stateLayer;
   final Color? focusRing;
   final double focusRingWidth;
@@ -287,9 +300,19 @@ class _ZamSwitchPainter extends CustomPainter {
       width: thumbWidth,
       height: thumbHeight,
     );
+    final thumbShape = RRect.fromRectAndRadius(
+      thumb,
+      Radius.circular(thumbHeight / 2),
+    );
+    for (final shadow in thumbShadows) {
+      canvas.drawRRect(
+        thumbShape.shift(shadow.offset).inflate(shadow.spreadRadius),
+        shadow.toPaint(),
+      );
+    }
     canvas.drawRRect(
-      RRect.fromRectAndRadius(thumb, Radius.circular(thumbHeight / 2)),
-      Paint()..color = Color.lerp(offEdge, onThumb, t)!,
+      thumbShape,
+      Paint()..color = Color.lerp(offThumb, onThumb, t)!,
     );
 
     final ring = focusRing;
@@ -316,6 +339,8 @@ class _ZamSwitchPainter extends CustomPainter {
       old.offEdge != offEdge ||
       old.onTrack != onTrack ||
       old.onThumb != onThumb ||
+      old.offThumb != offThumb ||
+      !listEquals(old.thumbShadows, thumbShadows) ||
       old.stateLayer != stateLayer ||
       old.focusRing != focusRing ||
       old.focusRingWidth != focusRingWidth ||

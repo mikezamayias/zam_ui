@@ -201,6 +201,9 @@ It ships in `assets/fonts/open_runde/` as `OpenRunde-Regular.otf` (400) and `Ope
 An app that depends on zam_ui gets it as `packages/zam_ui/Open Runde` without declaring it, which is `ZamTypographyTokens.openRunde`.
 Open Runde is licensed under the SIL Open Font License, Version 1.1 (OFL), whose text is in `assets/fonts/open_runde/OFL.txt`.
 The OFL allows bundling the font with software, and requires the license to travel with the font files.
+`pubspec.yaml` lists `OFL.txt` under `flutter: licenses:`, so the build adds it to every app's NOTICES, which the app's license page reads as the entry "Open Runde".
+The first line of `OFL.txt` is that entry name, and the copyright lines carry the font files' own notice (name ID 0, "Copyright 2023 Laurids Kern") and Inter's.
+`test/src/tokens/zam_font_license_test.dart` reads both from the test bundle's NOTICES and the font files.
 `fontFamilyFallback` stays as the one hook for scripts Open Runde lacks.
 
 ## Press feedback
@@ -266,7 +269,8 @@ Everything not listed stays zam_ui's own on both.
 - `ZamCheckbox`: on iOS a 22 box whose content dims while pressed, and on Android an 18 box in a `stateLayerSize` state layer.
   The box keeps zam_ui's rounded square.
 - `ZamSwitch`: on iOS a 51 x 31 track (`cupertino/switch.dart`) whose thumb stretches while pressed, and on Android a 52 x 32 track (`material/switch.dart`) whose thumb grows in a state layer.
-  Both use zam_ui colors and sit in a `minTapTarget` hit area.
+  Both use zam_ui colors for the track and sit in a `minTapTarget` hit area.
+  The iOS thumb is always white with the soft shadow of `cupertino/thumb_painter.dart` (`ZamShadowTokens.switchThumb`), a platform trait, and the Android thumb is the black or white that reads on the track.
 - `ZamTapTarget`: gives a child a hit area of at least `minTapTarget` without changing its drawn size.
 - `ZamTextField` with `framed`, and `ZamFormField`: the box is `fieldHeight` tall, 44 on iOS and 56 on Android, with `fieldPadding`, and the label sits above the field on both.
 - `ZamSearchField`: on iOS 36 tall on a 10 radius with an 18 icon, and on Android 56 tall as a stadium with a 24 icon.
@@ -277,10 +281,14 @@ Everything not listed stays zam_ui's own on both.
   On Android top radius 28 with a 32 x 4 handle in a 48 row and a 640 maximum width.
 - `ZamToast`: on iOS a compact capsule enters below the status bar, with radius 24.
   On Android a snack bar on the inverse surface enters at the bottom across the width, one line 48 tall.
+  Its action draws in the inverse roles, as M3 inversePrimary does, so a ghost, outline or link button reaches 4.5:1 on that surface.
   It keeps zam_ui's toast radius 12 instead of the M3 snack bar's 4, as part of zam_ui's look.
   A bottom toast sits 16 above the highest `ZamScaffold` bottom bar on screen, or 16 above the safe area without one.
   A bar under a route that another opaque route covers does not count.
-- Dialogs, sheets and toasts appear at once when the platform asks to reduce motion.
+- Pages, dialogs, sheets and toasts appear at once when the platform asks to reduce motion, and a released iOS back swipe settles at once.
+  The swipe itself still follows the finger.
+- `ZamApp` sets the system bar style for the active brightness: transparent status and navigation bars for edge to edge, with dark icons on a light theme and light icons on a dark one.
+  A screen overrides it with its own `AnnotatedRegion<SystemUiOverlayStyle>`.
 - `ZamEmptyState`: text sizes follow the type scale, and the action button follows the button heights.
 
 `ZamSizeTokens.minTapTarget` (44) and `androidMinTapTarget` (48) predate the metrics, and no zam_ui widget reads them any more.

@@ -80,7 +80,7 @@ dependencies:
   zam_ui:
     git:
       url: https://github.com/mikezamayias/zam_ui.git
-      ref: v0.4.4
+      ref: v0.5.0
 ```
 
 `zam_ui` is not on pub.dev. Install it from git with a version tag.
@@ -171,6 +171,7 @@ Such an app adds `shad: ">=1.0.2 <1.1.0"` to its own `pubspec.yaml`.
 `zam_ui` declares Open Runde in its own `pubspec.yaml`, in Regular (400) and SemiBold (600), and every type role uses it.
 Apps declare no font.
 Open Runde is licensed under the SIL Open Font License 1.1, in `assets/fonts/open_runde/OFL.txt`.
+The build adds that license to every app's NOTICES, so the app's license page lists it as "Open Runde".
 The type scale and the platform rules are in [docs/PLATFORM.md](docs/PLATFORM.md).
 
 ### Brand Presets
@@ -251,6 +252,63 @@ final gold = context.zamExtension<BrandTokens>()?.gold;
 `ZamThemeData(extensions: ...)` takes at most one extension per type, and `copyWith(extensions: ...)` replaces the whole set.
 `ZamThemeData.extension<T>()` and `context.zamExtension<T>()` return null when the theme has no extension of that type.
 Override `==` and `hashCode` so a theme with equal tokens counts as unchanged.
+
+## Upgrading from 0.4
+
+Breaking changes:
+
+- `ZamTypographyTokens` takes only `fontFamily` and `fontFamilyFallback`, and `fontFamily` defaults to Open Runde.
+  The size, line-height and weight parameters and `monoFontFamily` are removed, because the platform sets the type scale.
+- `ZamTypographyTokens.regular` and `ZamTypographyTokens.semibold` are now static constants, and `medium`, `bold`, `extraBold` and `light` are removed.
+  Use `regular` (400) or `semibold` (600), the only two weights the kit draws.
+- The roles `display`, `screenTitle`, `emptyTitle`, `bodyLarge`, `bodySmall`, `monoCaption` and `monoCaps` are removed.
+  Replace `display` and `screenTitle` with `largeTitle`, `emptyTitle` with `title`, `bodyLarge` with `body` and `bodySmall` with `subhead`.
+  Replace `monoCaption` and `monoCaps` with `caption`, and set a monospace family on the style yourself where you need one.
+- `title()` now returns the larger role, 22 on iOS and 24 on Android, that `emptyTitle` was.
+  Replace a 0.4 `title()` call with `headline()`.
+- The remaining roles change size per platform, and `label` and `caption` grow: [docs/PLATFORM.md](docs/PLATFORM.md#type-scale) lists every size.
+- `zam_ui` bundles Open Runde, so apps remove their own font declarations and the `fontFamily` they passed to `ZamTypographyTokens`.
+  An app that keeps its own font passes `ZamTypographyTokens(fontFamily: ...)`, and still gets the platform sizes and the two weights.
+- `ZamThemeData.typography` is optional, and the `typography` getter now returns the tokens bound to the theme's platform.
+  `ZamThemeData` adds `platform`, `platformOverride` and `metrics`, and `copyWith` takes `platform`.
+- Every component follows `ZamThemeData.platform`, which is `ZamPlatform.current` unless pinned, so the same code lays out differently on iOS and Android.
+  Pin `ZamThemeData(platform: ZamPlatform.ios)` in tests and goldens that compare sizes.
+- `ZamScreenHeader.padding` defaults to none instead of `insets.screenHeader`, because the header keeps the platform's edge insets itself.
+  The header is now a 44 iOS top bar with a large title below it, or a 64 Material 3 top app bar with the title in it, and `compact` only applies under the iOS rules.
+- `ZamSectionHeader` is now a small muted header above a grouped list, in `footnote` on iOS and `label` on Android.
+  For a card, dialog or sheet title, use `Text` in the `headline` or `title` role instead.
+- `ZamCheckbox`, `ZamButton`, `ZamIconButton` and `ZamFilterPill` take a hit area of at least `metrics.minTapTarget` (44 on iOS, 48 on Android) in layout.
+  A row that sized its own tap area around a checkbox grows, so remove the extra padding.
+- `ZamButton` heights follow the platform: small 28, medium 44 and large 50 on iOS, and 32, 40 and 56 on Android.
+- `ZamIconButton.size` is the drawn button's width and height, and the hit area stays at least the minimum tap target.
+  Its default is 44 on iOS and 40 on Android, where it was the 44 tap target on every platform.
+- `ZamToast.show` and `ZamToast.showCustom` default `alignment` to `metrics.toastAlignment`, the top on iOS and the bottom on Android, instead of the bottom on every platform.
+  Pass `alignment` to keep one position.
+- `ZamDialog` is an iOS alert or a Material 3 dialog, and its actions should be `ZamDialogAction`s.
+  A plain `ZamButton` in `actions` still works but does not take the platform's action form.
+  List the cancel action first.
+  `ZamDialogSurface.minWidth` is removed, so read `metrics.dialogMinWidth`, and the surface is a fixed 270 wide on iOS.
+- The deprecated aliases are removed.
+  The numeric `ZamSpacingTokens` getters such as `spacing.sixteen` become `spacing(n)` or a named step such as `spacing.md`.
+  `ZamButtonSize.sm`, `regular` and `lg` become `small`, `medium` and `large`.
+- `ZamTextField` draws nothing by default as before, and `framed: true` draws the kit's field box.
+  Its text uses the `body` role, 17 on iOS and 16 on Android.
+- `palette.primaryText` defaults to the primary color with its lightness moved just far enough to reach 4.5:1 on the background and the card, instead of the raw primary.
+  Set `ZamSurfaceColors.primaryText` to keep an exact color.
+- Framed text fields, `ZamSelect`, `ZamSearchField` and `ZamFilterPill` edge in `palette.mutedControl` instead of `palette.border`.
+- `ZamMaterial` and `package:zam_ui/material.dart` are removed.
+  An app that still uses Material widgets wraps them in its own `Material` and `Theme`.
+- `ZamPressable` draws the platform's press feedback: the content dims to 0.4 on iOS, and a state layer covers it on Android.
+  Every kit component that reacts to a press uses it.
+- `ZamScaffold` floats `bottomBar` over the body under the iOS rules, and the body's `MediaQuery` bottom padding becomes the bar's height.
+  A body that placed content at the very bottom now sits under the bar, so pad it by `MediaQuery.paddingOf(context).bottom`.
+- `ZamScreen(scrollable: true)` pads its end by the bottom safe area.
+- `ZamListTile` shows a chevron under the iOS rules on a row with `onTap` and no `trailing`, and its row heights and padding follow the platform.
+- `ZamDivider` defaults to one physical pixel on iOS.
+- `ZamPageRoute`, `ZamScrollBehavior` and the selection controls of `ZamTextField` and `ZamSelectionArea` follow the theme's platform instead of `defaultTargetPlatform`.
+  When the platform asks to reduce motion, pages and sheets appear and leave at once.
+- `ZamApp` sets the system bar style for the active brightness: transparent bars, with dark icons on a light theme and light icons on a dark one.
+  It overrides a style an app set with `SystemChrome.setSystemUIOverlayStyle`, so wrap a screen in an `AnnotatedRegion<SystemUiOverlayStyle>` to change it.
 
 ## Upgrading from 0.3.0
 

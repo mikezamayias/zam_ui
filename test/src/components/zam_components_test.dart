@@ -54,17 +54,8 @@ void main() {
       // The test platform follows the Android rules.
       final metrics = testTheme.metrics;
       expect(heightOf(ZamButtonSize.small), metrics.compactButtonHeight);
-      // Deprecated alias, still supported.
-      // ignore: deprecated_member_use_from_same_package
-      expect(heightOf(ZamButtonSize.sm), metrics.compactButtonHeight);
       expect(heightOf(ZamButtonSize.medium), metrics.buttonHeight);
-      // Deprecated alias, still supported.
-      // ignore: deprecated_member_use_from_same_package
-      expect(heightOf(ZamButtonSize.regular), metrics.buttonHeight);
       expect(heightOf(ZamButtonSize.large), 56);
-      // Deprecated alias, still supported.
-      // ignore: deprecated_member_use_from_same_package
-      expect(heightOf(ZamButtonSize.lg), 56);
     });
 
     testWidgets('requires button content', (tester) async {

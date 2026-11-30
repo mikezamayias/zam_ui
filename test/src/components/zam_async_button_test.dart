@@ -140,9 +140,7 @@ void main() {
             ZamButton(
               label: 'Small',
               onPressed: _noop,
-              // The alias must keep rendering until it is removed.
-              // ignore: deprecated_member_use_from_same_package
-              size: ZamButtonSize.sm,
+              size: ZamButtonSize.small,
             ),
           ],
         ),

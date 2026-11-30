@@ -8,6 +8,6 @@ export 'src/controls.dart';
 export 'src/overlays.dart';
 export 'src/shell.dart' hide zamBottomBarClearance;
 export 'src/text.dart';
-export 'src/theme.dart';
+export 'src/theme.dart' hide ZamInverseTheme;
 export 'src/tokens.dart';
 export 'src/utils.dart';

@@ -72,7 +72,9 @@ class ZamToastContent extends StatelessWidget {
         if (ios) Flexible(child: text) else Expanded(child: text),
         if (action != null) ...[
           SizedBox(width: theme.spacing(3)),
-          action!,
+          // The Android toast is an inverse surface, so its action draws
+          // in the inverse roles.
+          if (ios) action! else ZamInverseTheme(child: action!),
         ],
       ],
     );

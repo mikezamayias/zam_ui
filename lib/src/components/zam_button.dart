@@ -176,26 +176,17 @@ class ZamButton extends StatefulWidget {
   final metrics = theme.metrics;
   final ios = theme.platform == ZamPlatform.ios;
   return switch (size) {
-    ZamButtonSize.small ||
-    // Deprecated alias, kept until 1.0.
-    // ignore: deprecated_member_use_from_same_package
-    ZamButtonSize.sm => (
+    ZamButtonSize.small => (
       height: metrics.compactButtonHeight,
       padding: metrics.compactButtonPadding,
       radius: null,
     ),
-    ZamButtonSize.medium ||
-    // Deprecated alias, kept until 1.0.
-    // ignore: deprecated_member_use_from_same_package
-    ZamButtonSize.regular => (
+    ZamButtonSize.medium => (
       height: metrics.buttonHeight,
       padding: ios ? 20 : 24,
       radius: ios ? theme.radius.lg : null,
     ),
-    ZamButtonSize.large ||
-    // Deprecated alias, kept until 1.0.
-    // ignore: deprecated_member_use_from_same_package
-    ZamButtonSize.lg => (
+    ZamButtonSize.large => (
       height: ios ? 50 : 56,
       padding: ios ? 20 : 24,
       radius: ios ? theme.radius.lg : null,

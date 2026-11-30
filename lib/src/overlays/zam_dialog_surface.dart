@@ -48,13 +48,6 @@ class ZamDialogSurface extends StatelessWidget {
   /// How [child] is clipped to the rounded corners.
   final Clip clipBehavior;
 
-  /// The least width of the surface under the Android rules, in logical
-  /// pixels.
-  @Deprecated(
-    'Use ZamPlatformMetrics.dialogMinWidth, which follows the platform.',
-  )
-  static const double minWidth = 280;
-
   @override
   Widget build(BuildContext context) {
     final theme = context.zam;
