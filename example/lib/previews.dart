@@ -230,7 +230,7 @@ Widget formFieldPreview() => _themed(
     child: const ZamFormField(
       label: 'Email',
       description: 'We will never share your email.',
-      child: ZamTextField(),
+      child: ZamTextField(framed: true),
     ),
   ),
 );
@@ -242,7 +242,7 @@ Widget formFieldRequiredPreview() => _themed(
     child: const ZamFormField(
       label: 'Password',
       isRequired: true,
-      child: ZamTextField(),
+      child: ZamTextField(framed: true),
     ),
   ),
 );
@@ -255,7 +255,7 @@ Widget formFieldErrorPreview() => _themed(
       label: 'Email',
       isRequired: true,
       error: 'Please enter a valid email address.',
-      child: ZamTextField(),
+      child: ZamTextField(framed: true),
     ),
   ),
 );
