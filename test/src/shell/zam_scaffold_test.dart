@@ -171,6 +171,73 @@ void main() {
     });
   });
 
+  group('ZamScaffold floating bar on iOS', () {
+    final ios = testTheme.copyWith(platform: ZamPlatform.ios);
+
+    testWidgets('lays the bar over the body, which fills the box', (
+      tester,
+    ) async {
+      await tester.pumpApp(
+        ZamScaffold(body: probeBody(), bottomBar: sizedBar()),
+        theme: ios,
+      );
+
+      final screen = tester.getRect(find.byType(ZamScaffold));
+      final barRect = tester.getRect(find.byKey(_barKey));
+      expect(tester.getRect(find.byType(_Probe).first), screen);
+      expect(barRect.bottom, screen.bottom);
+      expect(barRect.height, _barHeight);
+    });
+
+    testWidgets('gives the body the bar height as bottom padding', (
+      tester,
+    ) async {
+      tester.view.padding = FakeViewPadding(bottom: physical(tester, 34));
+      addTearDown(tester.view.resetPadding);
+      await tester.pumpApp(
+        ZamScaffold(body: probeBody(), bottomBar: sizedBar()),
+        theme: ios,
+      );
+
+      expect(bodyMedia.padding.bottom, _barHeight);
+      expect(barMedia.padding.bottom, 34);
+      expect(barMedia.padding.top, 0);
+    });
+
+    testWidgets('a list scrolls under the bar and ends clear of it', (
+      tester,
+    ) async {
+      var taps = 0;
+      await tester.pumpApp(
+        ZamScaffold(
+          body: ListView(
+            children: [
+              for (var i = 0; i < 40; i++)
+                SizedBox(height: 50, child: Text('row $i')),
+            ],
+          ),
+          bottomBar: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => taps++,
+            child: const SizedBox(height: _barHeight),
+          ),
+        ),
+        theme: ios,
+      );
+
+      final screen = tester.getRect(find.byType(ZamScaffold));
+      await tester.drag(find.byType(ListView), const Offset(0, -5000));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(find.text('row 39')).bottom,
+        lessThanOrEqualTo(screen.bottom - _barHeight),
+      );
+      // The bar still takes the taps over the content under it.
+      await tester.tapAt(Offset(screen.center.dx, screen.bottom - 10));
+      expect(taps, 1);
+    });
+  });
+
   group('ZamScaffold keyboard', () {
     testWidgets('lifts the body and the bar above the keyboard', (
       tester,

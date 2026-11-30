@@ -219,26 +219,13 @@ class _ZamTextFieldState extends State<ZamTextField> {
     );
   }
 
-  // The kit's field box. Sources, in the Flutter 3.50 SDK at
-  // packages/flutter/lib/src: the height is ZamPlatformMetrics.fieldHeight.
-  // The Android side padding 16 and vertical padding 16 are the M3 text
-  // field content padding, so one 24 line fills the 56 box exactly. iOS
-  // uses the 12 side padding of the kit's search field.
-  // ponytail: the paddings move into ZamPlatformMetrics as fieldPadding.
+  // The kit's field box, ZamPlatformMetrics.fieldHeight tall with
+  // ZamPlatformMetrics.fieldPadding.
   Widget _frame(BuildContext context, Widget field, {required bool canEdit}) {
     final theme = context.zam;
     final palette = context.zamPalette;
     final radius = theme.radius.md;
-    final padding = switch (theme.platform) {
-      ZamPlatform.ios => theme.insets.symmetric(
-        horizontal: theme.spacing(3),
-        vertical: theme.spacing.sm,
-      ),
-      ZamPlatform.android => theme.insets.symmetric(
-        horizontal: theme.spacing.md,
-        vertical: theme.spacing.md,
-      ),
-    };
+    final padding = theme.metrics.fieldPadding;
 
     return Opacity(
       opacity: widget.enabled ? 1 : theme.opacities.disabled,
@@ -259,8 +246,10 @@ class _ZamTextFieldState extends State<ZamTextField> {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius: radius,
+                  // `mutedControl` reaches 3:1 on the surfaces, so the edge
+                  // identifies the field (WCAG 1.4.11).
                   border: Border.fromBorderSide(
-                    theme.strokes.border(palette.input),
+                    theme.strokes.border(palette.mutedControl),
                   ),
                 ),
                 // The ring is drawn over the border instead of widening it.

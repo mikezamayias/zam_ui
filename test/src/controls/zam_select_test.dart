@@ -411,7 +411,7 @@ void main() {
             .widget<ShadSelect<String>>(_field)
             .decoration!;
 
-        expect(decoration.border!.top!.color, palette.input);
+        expect(decoration.border!.top!.color, palette.mutedControl);
         expect(decoration.border!.top!.width, testTheme.strokes.hairline);
         expect(decoration.border!.radius, testTheme.radius.md);
         expect(decoration.secondaryFocusedBorder!.top!.color, palette.ring);

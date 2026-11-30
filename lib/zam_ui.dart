@@ -6,7 +6,7 @@ library;
 export 'src/components.dart';
 export 'src/controls.dart';
 export 'src/overlays.dart';
-export 'src/shell.dart';
+export 'src/shell.dart' hide zamBottomBarClearance;
 export 'src/text.dart';
 export 'src/theme.dart';
 export 'src/tokens.dart';

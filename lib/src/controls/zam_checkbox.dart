@@ -66,15 +66,12 @@ class ZamCheckbox extends StatelessWidget {
 
   // iOS: the SF Symbols checkmark.circle at the 17 point body size draws
   // about 22 points. No Cupertino constant.
-  // Android: material/checkbox.dart Checkbox.width 18, and
-  // material/constants.dart kRadialReactionRadius 20, a 40 state layer.
-  // ponytail: these move into ZamPlatformMetrics as checkboxSize and
-  // stateLayerSize.
+  // Android: material/checkbox.dart Checkbox.width 18, inside the
+  // ZamPlatformMetrics.stateLayerSize state layer.
   static double _boxSize(ZamPlatform platform) => switch (platform) {
     ZamPlatform.ios => 22,
     ZamPlatform.android => 18,
   };
-  static const double _androidStateLayer = 40;
 
   @override
   Widget build(BuildContext context) {
@@ -110,7 +107,7 @@ class ZamCheckbox extends StatelessWidget {
     );
     if (android) {
       box = SizedBox.square(
-        dimension: _androidStateLayer,
+        dimension: theme.metrics.stateLayerSize,
         child: Center(child: box),
       );
     }

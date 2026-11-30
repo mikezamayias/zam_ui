@@ -7,8 +7,10 @@ import 'package:flutter/widgets.dart';
 import 'package:shad/shad.dart';
 import 'package:zam_ui/src/controls.dart';
 import 'package:zam_ui/src/overlays.dart';
+import 'package:zam_ui/src/shell.dart' show zamBottomBarClearance;
 import 'package:zam_ui/src/theme.dart';
 import 'package:zam_ui/src/tokens.dart';
+import 'package:zam_ui/src/utils.dart' show ZamOklchColor;
 
 part 'components/zam_button_variant.dart';
 part 'components/zam_button_size.dart';

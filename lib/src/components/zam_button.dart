@@ -167,8 +167,8 @@ class ZamButton extends StatefulWidget {
 //   StadiumBorder.
 // * Android large: material/floating_action_button.dart extended height 56,
 //   the M3 height of a large call to action, padding 24.
-// ponytail: these move into ZamPlatformMetrics as buttonSidePadding and
-// largeButtonHeight once the metrics take them.
+// The small side padding is ZamPlatformMetrics.compactButtonPadding, shared
+// with ZamFilterPill. The rest only the button uses.
 ({double height, double padding, BorderRadius? radius}) _zamButtonFrame(
   ZamThemeData theme,
   ZamButtonSize size,
@@ -181,7 +181,7 @@ class ZamButton extends StatefulWidget {
     // ignore: deprecated_member_use_from_same_package
     ZamButtonSize.sm => (
       height: metrics.compactButtonHeight,
-      padding: ios ? 12 : 16,
+      padding: metrics.compactButtonPadding,
       radius: null,
     ),
     ZamButtonSize.medium ||

@@ -193,7 +193,8 @@ void main() {
         ZamTextField(focusNode: focusNode, style: _style, enabled: false),
       );
 
-      await tester.tap(find.byType(ZamTextField));
+      // The disabled field takes no pointer events, which is what is tested.
+      await tester.tap(find.byType(ZamTextField), warnIfMissed: false);
       await tester.pump();
       focusNode.requestFocus();
       await tester.pump();

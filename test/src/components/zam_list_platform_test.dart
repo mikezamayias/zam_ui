@@ -328,4 +328,39 @@ void main() {
       expect(clip.borderRadius, BorderRadius.circular(16 - 1));
     });
   });
+
+  group('separators', () {
+    for (final (platform, dpr, thickness) in [
+      (ZamPlatform.ios, 3.0, 1 / 3),
+      (ZamPlatform.ios, 2.0, 1 / 2),
+      (ZamPlatform.android, 3.0, 1.0),
+    ]) {
+      testWidgets('are $thickness thick on ${platform.name} at ${dpr}x', (
+        tester,
+      ) async {
+        tester.view
+          ..devicePixelRatio = dpr
+          ..physicalSize = Size(360 * dpr, 800 * dpr);
+        addTearDown(tester.view.reset);
+        await tester.pumpApp(
+          const Align(
+            alignment: Alignment.topLeft,
+            child: ZamListGroup(
+              children: [
+                ZamListTile(title: 'One'),
+                ZamListTile(title: 'Two'),
+              ],
+            ),
+          ),
+          theme: _theme(platform),
+        );
+
+        final line = find.descendant(
+          of: find.byType(ZamDivider),
+          matching: find.byType(ColoredBox),
+        );
+        expect(tester.getSize(line).height, closeTo(thickness, 1e-9));
+      });
+    }
+  });
 }

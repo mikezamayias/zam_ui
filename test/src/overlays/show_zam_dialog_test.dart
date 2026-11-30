@@ -157,9 +157,10 @@ void main() {
           context: host.context,
           builder: (context) => ZamDialogSurface(
             child: GestureDetector(
+              key: _content,
               behavior: HitTestBehavior.opaque,
               onTap: () => Navigator.of(context).pop('done'),
-              child: const SizedBox(key: _content, width: 100, height: 100),
+              child: const SizedBox(width: 100, height: 100),
             ),
           ),
         ).then((value) => result = value),

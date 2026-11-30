@@ -6,7 +6,7 @@ part of '../overlays.dart';
 /// takes [ZamPlatformMetrics.sheetHandleSize]. Under the Android rules it is
 /// centered in a 48 tall row, as the Material 3 drag handle is. Under the iOS
 /// rules it sits 5 from the sheet edge in a 15 tall band, as the iOS grabber
-/// does, and its 48 tall button reaches over the top of the content.
+/// does, and its 44 tall button reaches over the top of the content.
 class _ZamSheetHandle extends StatelessWidget {
   const _ZamSheetHandle({
     required this.label,
@@ -21,9 +21,8 @@ class _ZamSheetHandle extends StatelessWidget {
   /// sheet. A top sheet has it on the bottom edge.
   final bool atTop;
 
-  // ponytail: the iOS grabber band, to move into ZamPlatformMetrics.
   // cupertino/sheet.dart dragHandleTopPadding 5, and dragHandlePadding 15
-  // above the content.
+  // above the content. Only the sheet uses them.
   static const double _iosHandleInset = 5;
   static const double _iosHandleBand = 15;
 
@@ -36,8 +35,7 @@ class _ZamSheetHandle extends StatelessWidget {
 
     // The node covers the pill and a little room around it, not the whole
     // row. `container` keeps it from merging into the drag detector's node.
-    // It is at least Android's 48px target, which also meets iOS's 44px.
-    final target = theme.sizes.androidMinTapTarget;
+    final target = theme.metrics.minTapTarget;
     final pill = DecoratedBox(
       decoration: BoxDecoration(
         color: palette.mutedControl,

@@ -316,7 +316,7 @@ void main() {
         expect(box.borderRadius, testTheme.radius.pill);
         expect(
           box.border,
-          Border.fromBorderSide(testTheme.strokes.border(palette.border)),
+          Border.fromBorderSide(testTheme.strokes.border(palette.mutedControl)),
         );
         final icon = tester.widget<Icon>(
           find.byIcon(testTheme.icons.search!),

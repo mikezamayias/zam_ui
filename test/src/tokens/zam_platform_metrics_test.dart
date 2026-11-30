@@ -36,6 +36,16 @@ void main() {
       expect(m.pageTransitionDuration, const Duration(milliseconds: 500));
       expect(m.pressedContentOpacity, 0.4);
       expect(m.pressedLayerOpacity, 0);
+      expect(
+        m.listRowPadding,
+        const EdgeInsetsDirectional.only(start: 14, end: 14),
+      );
+      expect(m.compactButtonPadding, 12);
+      expect(
+        m.fieldPadding,
+        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      );
+      expect(m.stateLayerSize, 0);
     });
 
     test('Android follows Material Design 3', () {
@@ -64,6 +74,13 @@ void main() {
       expect(m.pageTransitionDuration, const Duration(milliseconds: 450));
       expect(m.pressedContentOpacity, 1);
       expect(m.pressedLayerOpacity, 0.1);
+      expect(
+        m.listRowPadding,
+        const EdgeInsetsDirectional.only(start: 16, end: 24),
+      );
+      expect(m.compactButtonPadding, 16);
+      expect(m.fieldPadding, const EdgeInsets.all(16));
+      expect(m.stateLayerSize, 40);
     });
   });
 }

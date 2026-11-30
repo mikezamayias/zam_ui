@@ -36,7 +36,7 @@ class ZamDialogAction extends StatelessWidget {
   /// Whether the action destroys data.
   final bool destructive;
 
-  // ponytail: horizontal label padding, to move into ZamPlatformMetrics.
+  // Horizontal label padding. Only the dialog action uses it.
   // iOS: cupertino/dialog.dart pads an action label 8 on each side.
   // Android: material/text_button.dart _TextButtonDefaultsM3 padding 12.
   static double _labelPadding(ZamPlatform platform) => switch (platform) {

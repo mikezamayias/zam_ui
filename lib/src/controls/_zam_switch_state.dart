@@ -8,16 +8,15 @@ part of '../controls.dart';
 //   on and 4 smaller off, inside a 1.5 edge.
 // * Android: material/switch.dart _SwitchConfigM3 switchWidth 52, track
 //   height 32, activeThumbRadius 12, inactiveThumbRadius 8,
-//   pressedThumbRadius 14 and trackOutlineWidth 2, and
-//   material/constants.dart kRadialReactionRadius 20, a 40 state layer.
-// ponytail: these move into ZamPlatformMetrics as a switch geometry record.
+//   pressedThumbRadius 14 and trackOutlineWidth 2.
+// The state layer is ZamPlatformMetrics.stateLayerSize. The rest only the
+// switch uses, so it stays here.
 typedef _ZamSwitchGeometry = ({
   Size track,
   double edge,
   double onThumb,
   double offThumb,
   double pressedThumbGrowth,
-  double stateLayer,
 });
 
 _ZamSwitchGeometry _zamSwitchGeometry(ZamPlatform platform) =>
@@ -28,7 +27,6 @@ _ZamSwitchGeometry _zamSwitchGeometry(ZamPlatform platform) =>
         onThumb: 27,
         offThumb: 23,
         pressedThumbGrowth: 7,
-        stateLayer: 0,
       ),
       ZamPlatform.android => (
         track: const Size(52, 32),
@@ -36,7 +34,6 @@ _ZamSwitchGeometry _zamSwitchGeometry(ZamPlatform platform) =>
         onThumb: 24,
         offThumb: 16,
         pressedThumbGrowth: 4,
-        stateLayer: 40,
       ),
     };
 
@@ -142,6 +139,7 @@ class _ZamSwitchState extends State<ZamSwitch> with TickerProviderStateMixin {
         position: _position,
         press: _press,
         geometry: geometry,
+        stateLayerSize: metrics.stateLayerSize,
         textDirection: Directionality.of(context),
         offTrack: palette.muted,
         offEdge: palette.mutedControl,
@@ -215,6 +213,7 @@ class _ZamSwitchPainter extends CustomPainter {
     required this.position,
     required this.press,
     required this.geometry,
+    required this.stateLayerSize,
     required this.textDirection,
     required this.offTrack,
     required this.offEdge,
@@ -228,6 +227,7 @@ class _ZamSwitchPainter extends CustomPainter {
   final Animation<double> position;
   final Animation<double> press;
   final _ZamSwitchGeometry geometry;
+  final double stateLayerSize;
   final TextDirection textDirection;
   final Color offTrack;
   final Color offEdge;
@@ -267,10 +267,10 @@ class _ZamSwitchPainter extends CustomPainter {
     final diameter =
         geometry.offThumb + (geometry.onThumb - geometry.offThumb) * t;
 
-    if (geometry.stateLayer > 0 && p > 0) {
+    if (stateLayerSize > 0 && p > 0) {
       canvas.drawCircle(
         centre,
-        geometry.stateLayer / 2,
+        stateLayerSize / 2,
         Paint()..color = stateLayer.withValues(alpha: stateLayer.a * p),
       );
     }
@@ -278,7 +278,7 @@ class _ZamSwitchPainter extends CustomPainter {
     // iOS stretches the thumb toward the middle while pressed. Android grows
     // it evenly.
     final growth = geometry.pressedThumbGrowth * p;
-    final stretches = geometry.stateLayer == 0;
+    final stretches = stateLayerSize == 0;
     final thumbWidth = diameter + growth;
     final thumbHeight = stretches ? diameter : diameter + growth;
     final shift = stretches ? growth / 2 * (1 - 2 * along) : 0.0;
@@ -310,6 +310,7 @@ class _ZamSwitchPainter extends CustomPainter {
   @override
   bool shouldRepaint(_ZamSwitchPainter old) =>
       old.geometry != geometry ||
+      old.stateLayerSize != stateLayerSize ||
       old.textDirection != textDirection ||
       old.offTrack != offTrack ||
       old.offEdge != offEdge ||

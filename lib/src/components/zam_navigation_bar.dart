@@ -36,7 +36,8 @@ const double _kLabelMaxTextScale = 1.3;
 ///   ([ZamPlatformMetrics.navigationBarHeight] tall) with a pill indicator in
 ///   a soft tint of the accent behind the active icon.
 ///
-/// The active destination shows in the accent and in SemiBold on both, so
+/// The active destination shows in the accent and in SemiBold on both, at
+/// 4.5:1 on the iOS highlight and on the Android bar, so
 /// the selection never rests on the highlight or the indicator alone. The
 /// highlight and the indicator move in under 300 ms, and at once when the
 /// platform asks to reduce motion.
@@ -205,6 +206,26 @@ class ZamNavigationBar extends StatelessWidget {
   }
 }
 
+/// The accent on the iOS highlight, which is lighter than the card in dark
+/// mode and darker in light mode, moved to keep 4.5:1 on it. The capsule's
+/// translucent card is taken over the page background.
+Color _onHighlight(ZamThemeData theme, ZamPalette palette) {
+  final opacities = theme.opacities;
+  final capsule = Color.alphaBlend(
+    opacities.apply(palette.card, opacities.high),
+    palette.background,
+  );
+  final highlight = Color.alphaBlend(
+    opacities.apply(palette.foreground, opacities.pressed),
+    capsule,
+  );
+  return ZamOklchColor.withContrast(
+    palette.primaryText,
+    surfaces: [highlight],
+    minContrast: 4.5,
+  );
+}
+
 class _ZamNavigationItem extends StatelessWidget {
   const _ZamNavigationItem({
     required this.destination,
@@ -224,7 +245,9 @@ class _ZamNavigationItem extends StatelessWidget {
     final metrics = theme.metrics;
     final palette = context.zamPalette;
     final ios = theme.platform == ZamPlatform.ios;
-    final color = selected ? palette.primaryText : palette.mutedForeground;
+    final color = selected
+        ? (ios ? _onHighlight(theme, palette) : palette.primaryText)
+        : palette.mutedForeground;
 
     var icon = IconTheme.merge(
       data: IconThemeData(color: color, size: metrics.navigationBarIconSize),

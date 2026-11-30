@@ -7,6 +7,13 @@ import 'package:zam_ui/zam_ui.dart';
 import '../../helpers/helpers.dart';
 import 'overlay_test_support.dart';
 
+/// The dialog action labelled [label]. A tap goes to the action, not to its
+/// label, which takes no pointer events itself.
+Finder _action(String label) => find.ancestor(
+  of: find.text(label),
+  matching: find.byType(ZamDialogAction),
+);
+
 void main() {
   group('ZamDialog on showZamDialog', () {
     testWidgets('showMessage closes with its button and does not blur', (
@@ -32,7 +39,7 @@ void main() {
       );
       expect(barrier.color, ZamColorUtils.barrier);
 
-      await tester.tap(find.text('OK'));
+      await tester.tap(_action('OK'));
       await tester.pumpAndSettle();
       expect(closed, isTrue);
     });
@@ -54,7 +61,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byIcon(testTheme.icons.warning), findsOneWidget);
 
-      await tester.tap(find.text('Confirm'));
+      await tester.tap(_action('Confirm'));
       await tester.pumpAndSettle();
       expect(result, isTrue);
 
@@ -66,7 +73,7 @@ void main() {
         ).then((value) => result = value),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Cancel'));
+      await tester.tap(_action('Cancel'));
       await tester.pumpAndSettle();
       expect(result, isFalse);
     });

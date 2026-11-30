@@ -39,7 +39,7 @@ class ZamIconButton extends StatelessWidget {
   final String? semanticLabel;
 
   // material/icon_button.dart _IconButtonDefaultsM3 minimumSize Size(40, 40).
-  // ponytail: moves into ZamPlatformMetrics as iconButtonSize.
+  // Only the icon button uses it, so it stays here.
   static const double _androidDimension = 40;
 
   @override

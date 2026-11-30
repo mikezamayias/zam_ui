@@ -5,7 +5,8 @@ part of '../components.dart';
 /// The pill is a capsule [ZamPlatformMetrics.compactButtonHeight] tall, 28
 /// on iOS as a small capsule button and 32 on Android as an M3 filter chip,
 /// inside a hit area of at least the platform's minimum tap target. Its
-/// label uses the `label` role. At large text sizes the pill grows with its
+/// hairline edge is the palette's `mutedControl` role, which keeps a 3:1
+/// boundary on the surfaces. Its label uses the `label` role. At large text sizes the pill grows with its
 /// label.
 class ZamFilterPill extends StatelessWidget {
   /// Creates a [ZamFilterPill].
@@ -24,14 +25,6 @@ class ZamFilterPill extends StatelessWidget {
 
   /// Tap selection callback.
   final VoidCallback onTap;
-
-  // Side padding: cupertino/constants.dart kCupertinoButtonPadding small 12,
-  // and material/filter_chip.dart padding 8 plus labelPadding 8 on Android.
-  // ponytail: moves into ZamPlatformMetrics as compactButtonPadding.
-  static double _sidePadding(ZamPlatform platform) => switch (platform) {
-    ZamPlatform.ios => 12,
-    ZamPlatform.android => 16,
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -60,8 +53,9 @@ class ZamFilterPill extends StatelessWidget {
               decoration: BoxDecoration(
                 color: selected ? scheme.secondary : theme.colors.transparent,
                 borderRadius: radius,
+                // `mutedControl` keeps a 3:1 boundary (WCAG 1.4.11).
                 border: Border.fromBorderSide(
-                  theme.strokes.border(scheme.border),
+                  theme.strokes.border(context.zamPalette.mutedControl),
                 ),
               ),
               // The factors keep the pill at its content size above the
@@ -71,7 +65,7 @@ class ZamFilterPill extends StatelessWidget {
                 heightFactor: 1,
                 child: Padding(
                   padding: theme.insets.symmetric(
-                    horizontal: _sidePadding(theme.platform),
+                    horizontal: theme.metrics.compactButtonPadding,
                     vertical: theme.spacing.xs,
                   ),
                   child: Text(

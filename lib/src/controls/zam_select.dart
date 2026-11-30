@@ -13,8 +13,8 @@ part of '../controls.dart';
 /// a side padding of 12 on iOS and 16 on Android, and its text uses the
 /// `body` role. Each option is at least the platform's minimum tap target
 /// tall, with the content centred vertically. The field draws a hairline
-/// border on the theme's medium radius and the theme's focus ring while
-/// focused.
+/// border in the palette's `mutedControl` role on the theme's medium radius,
+/// and the theme's focus ring while focused.
 ///
 /// [value] is the source of truth: picking an option calls [onChanged], and
 /// the field shows the new option only once the parent passes it back as

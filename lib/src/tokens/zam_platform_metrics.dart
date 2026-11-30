@@ -21,6 +21,8 @@ enum ZamPlatformMetrics {
     listRowHeight: 44,
     // cupertino/list_tile.dart _kMinHeightWithSubtitle (28 + 2 * 10).
     listRowWithSubtitleHeight: 48,
+    // cupertino/list_tile.dart _kNotchedPadding, the inset grouped row.
+    listRowPadding: EdgeInsetsDirectional.only(start: 14, end: 14),
     // cupertino/nav_bar.dart _kNavBarPersistentHeight.
     topBarHeight: 44,
     // cupertino/nav_bar.dart 44 persistent + 52
@@ -36,8 +38,13 @@ enum ZamPlatformMetrics {
     buttonHeight: 44,
     // cupertino/constants.dart kCupertinoButtonMinSize small.
     compactButtonHeight: 28,
+    // cupertino/constants.dart kCupertinoButtonPadding small.
+    compactButtonPadding: 12,
     // No Cupertino constant: the minimum tap target.
     fieldHeight: 44,
+    // No Cupertino constant: the 12 side padding of the kit's search field,
+    // and 8 above and below the text, which the 44 box centres.
+    fieldPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
     // cupertino/nav_bar.dart _kSearchFieldHeight.
     searchFieldHeight: 36,
     // cupertino/dialog.dart _kCupertinoDialogWidth, a fixed width.
@@ -61,6 +68,8 @@ enum ZamPlatformMetrics {
     // cupertino/button.dart pressedOpacity default.
     pressedContentOpacity: 0.4,
     pressedLayerOpacity: 0,
+    // iOS draws no state layer.
+    stateLayerSize: 0,
     // cupertino/button.dart kFadeOutDuration and kFadeInDuration.
     pressDuration: Duration(milliseconds: 120),
     releaseDuration: Duration(milliseconds: 180),
@@ -75,6 +84,8 @@ enum ZamPlatformMetrics {
     listRowHeight: 56,
     // material/list_tile.dart two-line tile height.
     listRowWithSubtitleHeight: 72,
+    // material/list_tile.dart _LisTileDefaultsM3 contentPadding.
+    listRowPadding: EdgeInsetsDirectional.only(start: 16, end: 24),
     // material/app_bar.dart _AppBarDefaultsM3 toolbarHeight.
     topBarHeight: 64,
     // material/app_bar.dart _LargeScrollUnderFlexibleConfig expandedHeight.
@@ -89,8 +100,12 @@ enum ZamPlatformMetrics {
     buttonHeight: 40,
     // material/chip.dart _kChipHeight.
     compactButtonHeight: 32,
+    // material/filter_chip.dart padding 8 plus labelPadding 8.
+    compactButtonPadding: 16,
     // M3 text field container height. No single Flutter constant.
     fieldHeight: 56,
+    // The M3 text field content padding, so one 24 line fills the 56 box.
+    fieldPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
     // material/search_anchor.dart SearchBar minHeight.
     searchFieldHeight: 56,
     // material/dialog.dart BoxConstraints(minWidth: 280) and the 560 maximum
@@ -117,6 +132,8 @@ enum ZamPlatformMetrics {
     pressedContentOpacity: 1,
     // material/filled_button.dart pressed overlay opacity.
     pressedLayerOpacity: 0.1,
+    // material/constants.dart kRadialReactionRadius 20.
+    stateLayerSize: 40,
     // material/ink_highlight.dart _kDefaultHighlightFadeDuration.
     pressDuration: Duration(milliseconds: 200),
     releaseDuration: Duration(milliseconds: 200),
@@ -127,6 +144,7 @@ enum ZamPlatformMetrics {
     required this.minTapTarget,
     required this.listRowHeight,
     required this.listRowWithSubtitleHeight,
+    required this.listRowPadding,
     required this.topBarHeight,
     required this.largeTitleTopBarHeight,
     required this.topBarIconSize,
@@ -134,7 +152,9 @@ enum ZamPlatformMetrics {
     required this.navigationBarIconSize,
     required this.buttonHeight,
     required this.compactButtonHeight,
+    required this.compactButtonPadding,
     required this.fieldHeight,
+    required this.fieldPadding,
     required this.searchFieldHeight,
     required this.dialogMinWidth,
     required this.dialogMaxWidth,
@@ -148,6 +168,7 @@ enum ZamPlatformMetrics {
     required this.pageTransitionDuration,
     required this.pressedContentOpacity,
     required this.pressedLayerOpacity,
+    required this.stateLayerSize,
     required this.pressDuration,
     required this.releaseDuration,
   });
@@ -169,6 +190,10 @@ enum ZamPlatformMetrics {
 
   /// Minimum height of a list row with a subtitle.
   final double listRowWithSubtitleHeight;
+
+  /// Space between a list row's edges and its content, at the start and the
+  /// end. A section header or a custom row lines up with the rows by it.
+  final EdgeInsetsDirectional listRowPadding;
 
   /// Height of the top bar without a large title.
   final double topBarHeight;
@@ -192,8 +217,15 @@ enum ZamPlatformMetrics {
   /// [minTapTarget] hit area.
   final double compactButtonHeight;
 
+  /// Space on each side of a compact button's or pill's label.
+  final double compactButtonPadding;
+
   /// Height of a single-line text field.
   final double fieldHeight;
+
+  /// Space between a field's edge and its text, shared by the select
+  /// trigger.
+  final EdgeInsets fieldPadding;
 
   /// Height of a search field.
   final double searchFieldHeight;
@@ -234,6 +266,10 @@ enum ZamPlatformMetrics {
   /// Opacity of the foreground state layer drawn over pressed content.
   /// 0 draws none.
   final double pressedLayerOpacity;
+
+  /// Size of the round state layer behind a small control such as a
+  /// checkbox or a switch thumb. 0 draws none.
+  final double stateLayerSize;
 
   /// How long press feedback takes to appear.
   final Duration pressDuration;

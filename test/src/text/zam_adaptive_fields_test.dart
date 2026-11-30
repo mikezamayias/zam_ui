@@ -123,7 +123,7 @@ void main() {
         expect(
           box.border,
           Border.fromBorderSide(
-            theme.strokes.border(theme.palette(Brightness.light).input),
+            theme.strokes.border(theme.palette(Brightness.light).mutedControl),
           ),
         );
         // The text starts at the platform's side padding.

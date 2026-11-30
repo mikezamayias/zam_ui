@@ -807,7 +807,10 @@ void main() {
       expect(surface.height, 200 + 15);
       // The button still offers a full touch target.
       final handle = buttonsLabeled('Dismiss').evaluate().single;
-      expect(handle.rect.height, greaterThanOrEqualTo(48));
+      expect(
+        handle.rect.height,
+        greaterThanOrEqualTo(ZamPlatformMetrics.ios.minTapTarget),
+      );
       await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
       semantics.dispose();
     });

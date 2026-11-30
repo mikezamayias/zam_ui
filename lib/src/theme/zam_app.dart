@@ -3,8 +3,7 @@ part of '../theme.dart';
 /// Top-level app wrapper configuring [ZamTheme] and underlying [ShadApp].
 ///
 /// It builds a widgets-layer app: no Material theme, no Material
-/// localizations and no Material page route. Apps that still use Material
-/// widgets wrap them in `ZamMaterial` from `package:zam_ui/material.dart`.
+/// localizations and no Material page route.
 ///
 /// Below the [ShadApp] it scopes the [ZamThemeData] for the active
 /// brightness and a [DefaultTextStyle] with the theme's font family, font

@@ -116,10 +116,7 @@ class _ZamSelectState<T> extends State<ZamSelect<T>> {
     final tapTarget = theme.metrics.minTapTarget;
     final body = theme.typography.body(context);
     // The side padding of a framed ZamTextField.
-    final sidePadding = switch (theme.platform) {
-      ZamPlatform.ios => theme.spacing(3),
-      ZamPlatform.android => theme.spacing.md,
-    };
+    final sidePadding = theme.metrics.fieldPadding.left;
     final chosen = _chosen;
 
     final select = ShadSelect<T>(
@@ -129,15 +126,17 @@ class _ZamSelectState<T> extends State<ZamSelect<T>> {
       enabled: _enabled,
       minHeight: theme.metrics.fieldHeight,
       padding: theme.insets.symmetric(horizontal: sidePadding),
+      // The edge is `mutedControl`, as on a framed ZamTextField, so the
+      // trigger keeps a 3:1 boundary (WCAG 1.4.11).
       decoration: ShadDecoration(
         border: ShadBorder.all(
           width: strokes.hairline,
-          color: palette.input,
+          color: palette.mutedControl,
           radius: radius,
         ),
         focusedBorder: ShadBorder.all(
           width: strokes.hairline,
-          color: palette.input,
+          color: palette.mutedControl,
           radius: radius,
         ),
         secondaryFocusedBorder: ShadBorder.all(

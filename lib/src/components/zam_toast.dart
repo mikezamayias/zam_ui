@@ -6,7 +6,8 @@ abstract final class ZamToast {
   ///
   /// The toast follows the platform rules of the theme
   /// ([ZamThemeData.platform]): on iOS a capsule slides down below the status
-  /// bar, and on Android a snack bar slides up above the bottom safe area.
+  /// bar, and on Android a snack bar slides up above the bottom safe area and
+  /// above a [ZamScaffold.bottomBar].
   /// [alignment] defaults to [ZamPlatformMetrics.toastAlignment]. [action]
   /// sits at the trailing end. [duration] defaults to the theme's toast
   /// duration, four seconds.
@@ -34,7 +35,8 @@ abstract final class ZamToast {
           descriptionText,
       ].join('. '),
     );
-    ShadToaster.of(context).show(
+    final toaster = ShadToaster.of(context);
+    toaster.show(
       ShadToast(
         title: ZamToastContent(
           style: style,
@@ -48,6 +50,7 @@ abstract final class ZamToast {
                 ? theme.motion.progressToast
                 : theme.motion.toastDefault),
         alignment: effectiveAlignment,
+        offset: _bottomBarOffset(toaster, effectiveAlignment),
         animateIn: _effects(context, effectiveAlignment, entering: true),
         animateOut: _effects(context, effectiveAlignment, entering: false),
         closeIcon: const SizedBox.shrink(),
@@ -68,7 +71,8 @@ abstract final class ZamToast {
   ///
   /// [alignment] places the toast and defaults to
   /// [ZamPlatformMetrics.toastAlignment], and [offset] moves it from that
-  /// edge. By default it clears the safe area. [constraints] limit its size.
+  /// edge. By default it clears the safe area, and a bottom toast also
+  /// clears a [ZamScaffold.bottomBar]. [constraints] limit its size.
   /// [duration] defaults to the theme's toast duration.
   ///
   /// Nothing is announced to screen readers unless [semanticLabel] is set, so
@@ -87,7 +91,8 @@ abstract final class ZamToast {
     if (semanticLabel != null && semanticLabel.isNotEmpty) {
       _announce(context, semanticLabel);
     }
-    ShadToaster.of(context).show(
+    final toaster = ShadToaster.of(context);
+    toaster.show(
       ShadToast.raw(
         variant: ShadToastVariant.primary,
         title: content,
@@ -95,7 +100,7 @@ abstract final class ZamToast {
         alignment: effectiveAlignment,
         animateIn: _effects(context, effectiveAlignment, entering: true),
         animateOut: _effects(context, effectiveAlignment, entering: false),
-        offset: offset,
+        offset: offset ?? _bottomBarOffset(toaster, effectiveAlignment),
         constraints: constraints,
         closeIcon: const SizedBox.shrink(),
         showCloseIconOnlyWhenHovered: false,
@@ -118,6 +123,21 @@ abstract final class ZamToast {
   /// The future completes when the exit animation ends.
   static Future<void> hide(BuildContext context) =>
       ShadToaster.of(context).hide();
+
+  /// The offset that keeps a bottom toast 16 above the highest
+  /// [ZamScaffold.bottomBar] on screen, or null for shad's default, 16 from
+  /// the safe area.
+  static Offset? _bottomBarOffset(ShadToasterState toaster, Alignment align) {
+    if (align.y <= 0) return null;
+    final area = toaster.context.findRenderObject();
+    if (area is! RenderBox) return null;
+    final clearance = zamBottomBarClearance(area);
+    final safeArea = MediaQuery.paddingOf(toaster.context).bottom;
+    if (clearance <= safeArea) return null;
+    // shad's own edge gap.
+    const gap = 16.0;
+    return Offset(gap, clearance + gap);
+  }
 
   /// How far a toast travels as it enters or leaves, as a share of the
   /// toast layer's height, which is the screen.

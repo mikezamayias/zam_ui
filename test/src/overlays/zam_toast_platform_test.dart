@@ -7,11 +7,7 @@ import 'overlay_test_support.dart';
 
 const _action = Key('action');
 
-double _contrast(Color a, Color b) {
-  final la = a.computeLuminance() + 0.05;
-  final lb = b.computeLuminance() + 0.05;
-  return la > lb ? la / lb : lb / la;
-}
+double _contrast(Color a, Color b) => ZamColorUtils.contrastRatio(a, b);
 
 /// The decorated box that draws the toast surface.
 Finder get _surface => find
@@ -102,6 +98,80 @@ void main() {
       final decoration =
           tester.widget<DecoratedBox>(_surface).decoration as BoxDecoration;
       expect(decoration.borderRadius, testTheme.radius.toast);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    });
+
+    testWidgets('clears a ZamScaffold bottom bar', (tester) async {
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(390, 844)
+        ..padding = const FakeViewPadding(top: 47, bottom: 34);
+      addTearDown(tester.view.reset);
+      late BuildContext context;
+      await tester.pumpApp(
+        ZamScaffold(
+          body: Builder(
+            builder: (ctx) {
+              context = ctx;
+              return const SizedBox.expand();
+            },
+          ),
+          // A bar 80 tall above the 34 safe area, as ZamNavigationBar is.
+          bottomBar: const Padding(
+            padding: EdgeInsets.only(bottom: 34),
+            child: SizedBox(height: 80),
+          ),
+        ),
+        theme: themeFor(platform),
+      );
+      ZamToast.show(context, title: 'Message archived');
+      await tester.pumpAndSettle();
+      expect(tester.getRect(_surface).bottom, 844 - 34 - 80 - 16);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+
+      // A custom toast clears it too, unless it sets its own offset.
+      ZamToast.showCustom(
+        context,
+        content: const SizedBox(key: _action, width: 100, height: 40),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byKey(_action)).bottom, 844 - 34 - 80 - 16);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    });
+
+    testWidgets('ignores the bar of a route covered by another', (
+      tester,
+    ) async {
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(390, 844)
+        ..padding = const FakeViewPadding(top: 47, bottom: 34);
+      addTearDown(tester.view.reset);
+      late BuildContext context;
+      await tester.pumpApp(
+        Builder(
+          builder: (ctx) {
+            context = ctx;
+            return const ZamScaffold(
+              body: SizedBox.expand(),
+              bottomBar: SizedBox(height: 114),
+            );
+          },
+        ),
+        theme: themeFor(platform),
+      );
+      Navigator.of(context).push(
+        ZamPageRoute<void>(
+          builder: (ctx) {
+            context = ctx;
+            return const ZamScaffold(body: SizedBox.expand());
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      ZamToast.show(context, title: 'Message archived');
+      await tester.pumpAndSettle();
+      expect(tester.getRect(_surface).bottom, 844 - 34 - 16);
       await tester.pumpAndSettle(const Duration(seconds: 5));
     });
 

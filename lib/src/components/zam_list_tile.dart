@@ -1,35 +1,27 @@
 part of '../components.dart';
 
-/// The spacing of a list row that differs between the platforms.
-///
-/// ponytail: these live here until they move into ZamPlatformMetrics.
+/// The spacing inside a list row that differs between the platforms. The
+/// row's side padding is ZamPlatformMetrics.listRowPadding.
 enum _ZamListLayout {
   // cupertino/list_tile.dart, the notched (inset grouped) row:
-  // _kNotchedPadding 14 on both sides, _kNotchedLeadingSize 30 and
-  // _kNotchedLeadingToTitle 12. Together they put the text at 14 + 42, the
-  // separator insets of cupertino/list_section.dart.
+  // _kNotchedLeadingSize 30 and _kNotchedLeadingToTitle 12. With the 14
+  // side padding they put the text at 14 + 42, the separator insets of
+  // cupertino/list_section.dart.
   ios(
-    startPadding: 14,
-    endPadding: 14,
     leadingWidth: 30,
     leadingGap: 12,
     trailingGap: 8,
   ),
 
-  // material/list_tile.dart _LisTileDefaultsM3: contentPadding start 16 and
-  // end 24, minLeadingWidth 24, and horizontalTitleGap 16 on both sides of
-  // the title.
+  // material/list_tile.dart _LisTileDefaultsM3: minLeadingWidth 24, and
+  // horizontalTitleGap 16 on both sides of the title.
   android(
-    startPadding: 16,
-    endPadding: 24,
     leadingWidth: 24,
     leadingGap: 16,
     trailingGap: 16,
   );
 
   const _ZamListLayout({
-    required this.startPadding,
-    required this.endPadding,
     required this.leadingWidth,
     required this.leadingGap,
     required this.trailingGap,
@@ -40,8 +32,6 @@ enum _ZamListLayout {
     ZamPlatform.android => android,
   };
 
-  final double startPadding;
-  final double endPadding;
   final double leadingWidth;
   final double leadingGap;
   final double trailingGap;
@@ -121,13 +111,10 @@ class ZamListTile extends StatelessWidget {
 
   EdgeInsetsGeometry _padding(ZamThemeData theme) {
     if (padding case final padding?) return padding;
-    final layout = _ZamListLayout.of(theme.platform);
     final vertical = dense ? theme.spacing.xs : theme.spacing.sm;
-    return EdgeInsetsDirectional.fromSTEB(
-      layout.startPadding,
-      vertical,
-      layout.endPadding,
-      vertical,
+    return theme.metrics.listRowPadding.copyWith(
+      top: vertical,
+      bottom: vertical,
     );
   }
 

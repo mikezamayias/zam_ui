@@ -3,7 +3,8 @@ part of '../text.dart';
 /// A styled search input built on [ZamTextField].
 ///
 /// It draws a box in the theme's card color with a hairline border in the
-/// palette's `border` role. While the field has focus, a ring in the
+/// palette's `mutedControl` role, which keeps a 3:1 boundary on the
+/// surfaces. While the field has focus, a ring in the
 /// palette's `ring` role and the `focusRing` stroke width is drawn over the
 /// border, so the text does not move. The box follows the theme's platform:
 ///

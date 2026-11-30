@@ -91,8 +91,9 @@ class _ZamSearchFieldState extends State<ZamSearchField> {
                 decoration: BoxDecoration(
                   color: palette.card,
                   borderRadius: radius,
+                  // `mutedControl` keeps a 3:1 boundary (WCAG 1.4.11).
                   border: Border.fromBorderSide(
-                    theme.strokes.border(palette.border),
+                    theme.strokes.border(palette.mutedControl),
                   ),
                 ),
                 // The ring is drawn over the border instead of widening
@@ -181,7 +182,7 @@ class _ZamSearchFieldState extends State<ZamSearchField> {
 //   6 on its spacing grid, and its 18 icon.
 // * Android: material/search_anchor.dart SearchBar, the full stadium shape,
 //   a 24 leading icon at a 16 inset and 16 before the text.
-// ponytail: these move into ZamPlatformMetrics as a search geometry record.
+// Only the search field uses them, so they stay here.
 ({BorderRadius radius, double start, double gap, double end, double iconSize})
 _zamSearchGeometry(ZamThemeData theme) => switch (theme.platform) {
   ZamPlatform.ios => (

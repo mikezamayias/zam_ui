@@ -106,7 +106,9 @@ class ZamSurfaceColors {
   final Color? selection;
 
   /// The accent as drawn as text and icons on the surfaces, meant to reach
-  /// 4.5:1 on them. Null uses the primary color.
+  /// 4.5:1 on them. Null uses the primary color with its OKLCH lightness
+  /// moved just far enough to reach 4.5:1 on [background] and [card],
+  /// keeping its hue.
   final Color? primaryText;
 
   /// The accent for the parts of a control that show its state, such as a

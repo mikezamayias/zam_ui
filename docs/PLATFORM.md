@@ -1,6 +1,6 @@
 # Platform rules
 
-This file is the spec for the platform-adaptive release, zam_ui 0.5.0.
+This file describes the platform-adaptive release, zam_ui 0.5.0, as built.
 It states what stays the same on every platform, what adapts, the values each platform uses and where each value comes from.
 
 ## Identity and platform
@@ -23,13 +23,15 @@ It is the `platform` passed to `ZamThemeData`, or `ZamPlatform.current` without 
 `ZamPlatform.current` maps `defaultTargetPlatform`, so `debugDefaultTargetPlatformOverride` and `TargetPlatformVariant` still drive it in tests.
 Tests and goldens pin a platform with `ZamThemeData(platform: ZamPlatform.ios)` or `theme.copyWith(platform: ...)`.
 
-These widgets already follow `ZamThemeData.platform`:
+These widgets follow `ZamThemeData.platform`:
 
-- `ZamPageRoute` with `ZamPageTransition.platform` runs the iOS slide and back swipe or the Android fade.
-- `ZamScaffold` handles the status bar tap under the iOS rules only.
-- `ZamScrollBehavior` scrolls with iOS or Android physics when the theme pins a platform, and follows the target platform otherwise.
-- `ZamTextField` and `ZamSelectionArea` draw iOS or Android selection handles, edit menu gaps and magnifier lens.
-- `ZamPressable` renders iOS or Android press feedback.
+- Shell: `ZamScaffold`, `ZamPageRoute` with `ZamPageTransition.platform`, `ZamScrollBehavior` when the theme pins a platform.
+- Navigation: `ZamNavigationBar`, `ZamScreenHeader`, `ZamSectionHeader`.
+- Lists: `ZamListTile`, `ZamListGroup`, `ZamDivider`.
+- Buttons and controls: `ZamButton`, `ZamAsyncButton`, `ZamIconButton`, `ZamFilterPill`, `ZamCheckbox`, `ZamSwitch`, `ZamTapTarget`, `ZamPressable`.
+- Fields: `ZamTextField`, `ZamSearchField`, `ZamSelect`, `ZamSelectionArea`.
+- Overlays: `ZamDialog`, `ZamDialogAction`, `ZamDialogSurface`, `showZamSheet`, `ZamToast`.
+- Text: every type role of `ZamTypographyTokens`, through `ZamThemeData.typography`.
 
 Two branches stay on `defaultTargetPlatform`, because they separate touch from desktop input rather than iOS from Android rules.
 `ZamReorderableList` starts a drag at once on desktop and after a long press on touch platforms.
@@ -96,11 +98,13 @@ class ZamTypographyTokens {
 
 A component reads `context.zam.metrics` for sizes and `context.zam.platform` for structure.
 It reads `context.zam.typography` for text, which is already sized for the platform.
-It renders press feedback only through `ZamPressable`.
+It renders press feedback only through `ZamPressable`, with one exception, `ZamSwitch` (see [Press feedback](#press-feedback)).
 It never imports Material or Cupertino.
 
 ## Metrics
 
+The metrics hold the values that differ per platform and that more than one component uses or an app plausibly needs.
+Geometry that only one component uses stays private in that component's file, next to its source comment.
 All sources are files in the Flutter 3.50 SDK under `packages/flutter/lib/src`.
 `cupertino/` holds the iOS values and `material/` holds the generated M3 defaults.
 The same citations sit next to each value in `lib/src/tokens/zam_platform_metrics.dart`.
@@ -110,14 +114,17 @@ The same citations sit next to each value in `lib/src/tokens/zam_platform_metric
 | `minTapTarget` | 44 | `cupertino/constants.dart` `kMinInteractiveDimensionCupertino` | 48 | `material/constants.dart` `kMinInteractiveDimension` |
 | `listRowHeight` | 44 | `cupertino/list_tile.dart` `_kMinHeight` (28 + 2 x 8) | 56 | `material/list_tile.dart` one-line tile height |
 | `listRowWithSubtitleHeight` | 48 | `cupertino/list_tile.dart` `_kMinHeightWithSubtitle` (28 + 2 x 10) | 72 | `material/list_tile.dart` two-line tile height |
+| `listRowPadding` | start 14, end 14 | `cupertino/list_tile.dart` `_kNotchedPadding` | start 16, end 24 | `material/list_tile.dart` `_LisTileDefaultsM3` `contentPadding` |
 | `topBarHeight` | 44 | `cupertino/nav_bar.dart` `_kNavBarPersistentHeight` | 64 | `material/app_bar.dart` `_AppBarDefaultsM3` `toolbarHeight` |
-| `largeTitleTopBarHeight` | 96 | `cupertino/nav_bar.dart` 44 + `_kNavBarLargeTitleHeightExtension` 52 | 152 | `material/app_bar.dart` `_LargeScrollUnderFlexibleConfig.expandedHeight` |
+| `largeTitleTopBarHeight` | 96 | `cupertino/nav_bar.dart` 44 + `_kNavBarLargeTitleHeightExtension` 52 | 152 | `material/app_bar.dart` `_LargeScrollUnderFlexibleConfig.expandedHeight`, for an app's own large bar, unused by `ZamScreenHeader` |
 | `topBarIconSize` | 32 | `cupertino/nav_bar.dart` `IconThemeData(size: 32.0)` on leading and trailing | 24 | `material/app_bar.dart` `_AppBarDefaultsM3` icon size |
 | `navigationBarHeight` | 50 | `cupertino/bottom_tab_bar.dart` `_kTabBarHeight` | 80 | `material/navigation_bar.dart` `_NavigationBarDefaultsM3` `height` |
 | `navigationBarIconSize` | 30 | `cupertino/bottom_tab_bar.dart` `iconSize` default | 24 | `material/navigation_bar.dart` `_NavigationBarDefaultsM3` icon size |
 | `buttonHeight` | 44 | `cupertino/constants.dart` `kCupertinoButtonMinSize` large | 40 | `material/filled_button.dart` `minimumSize` `Size(64, 40)` |
 | `compactButtonHeight` | 28 | `cupertino/constants.dart` `kCupertinoButtonMinSize` small | 32 | `material/chip.dart` `_kChipHeight` |
+| `compactButtonPadding` | 12 | `cupertino/constants.dart` `kCupertinoButtonPadding` small | 16 | `material/filter_chip.dart` padding 8 plus `labelPadding` 8 |
 | `fieldHeight` | 44 | No Cupertino constant, the iOS minimum tap target | 56 | M3 text field container height, no single Flutter constant |
+| `fieldPadding` | 12 sides, 8 above and below | No Cupertino constant, the side padding of the kit's search field | 16 all round | M3 text field content padding, so one 24 line fills the 56 box |
 | `searchFieldHeight` | 36 | `cupertino/nav_bar.dart` `_kSearchFieldHeight` | 56 | `material/search_anchor.dart` `SearchBar` minimum height |
 | `dialogMinWidth` | 270 | `cupertino/dialog.dart` `_kCupertinoDialogWidth` (fixed width) | 280 | `material/dialog.dart` `BoxConstraints(minWidth: 280.0)` |
 | `dialogMaxWidth` | 270 | `cupertino/dialog.dart` `_kCupertinoDialogWidth` | 560 | `material/dialog.dart` documentation, the M3 maximum |
@@ -131,6 +138,7 @@ The same citations sit next to each value in `lib/src/tokens/zam_platform_metric
 | `pageTransitionDuration` | 500 ms | `cupertino/route.dart` `kTransitionDuration` | 450 ms | `material/page_transitions_theme.dart` `kTransitionMilliseconds` |
 | `pressedContentOpacity` | 0.4 | `cupertino/button.dart` `pressedOpacity` default | 1 (none) | M3 does not dim content |
 | `pressedLayerOpacity` | 0 (none) | iOS draws no state layer | 0.10 | `material/filled_button.dart` pressed overlay |
+| `stateLayerSize` | 0 (none) | iOS draws no state layer | 40 | `material/constants.dart` `kRadialReactionRadius` 20 |
 | `pressDuration` | 120 ms | `cupertino/button.dart` `kFadeOutDuration` | 200 ms | `material/ink_highlight.dart` `_kDefaultHighlightFadeDuration` |
 | `releaseDuration` | 180 ms | `cupertino/button.dart` `kFadeInDuration` | 200 ms | `material/ink_highlight.dart` `_kDefaultHighlightFadeDuration` |
 
@@ -204,43 +212,75 @@ Both fade in over `pressDuration` and out over `releaseDuration`, and switch at 
 A hover draws a lighter layer on both, and keyboard focus draws a ring on both.
 Components that need press feedback wrap their content in `ZamPressable` and draw none of their own.
 
-## Components for the next phase
+`ZamSwitch` is the one exception, which the owner accepted.
+Its press feedback is part of the thumb: the iOS thumb stretches toward the middle while pressed, and the Android thumb grows inside a `stateLayerSize` state layer.
+A `ZamPressable` around the switch could only dim or cover the whole track, so the switch draws its pressed thumb and state layer in its own painter.
+It still takes `pressedLayerOpacity` for the state layer and the palette's `foreground` for its color.
+
+## Accessibility
+
+The kit's text roles reach 4.5:1 on the surfaces they are drawn on, and the boundary a control needs to be identified reaches 3:1 (WCAG 1.4.11), in light, dark and OLED.
+Tap targets come from `context.zam.metrics.minTapTarget`, and every widget lays out without clipping at 1.3x text.
+
+`palette.primaryText`, the accent as text and icons, reaches 4.5:1 on the background and the card by default.
+When `ZamSurfaceColors.primaryText` is null, zam_ui moves the primary color's OKLCH lightness just far enough to reach 4.5:1 on both, keeping its hue, with `ZamOklchColor.withContrast`.
+A primary that already reaches 4.5:1 is used as it is, and an explicit `primaryText` is never changed.
+The active iOS navigation label sits on the bar's highlight, which differs from the card, so `ZamNavigationBar` moves `primaryText` the same way to reach 4.5:1 on that highlight.
+
+Framed text fields, select triggers, search fields and filter pills edge in `palette.mutedControl`, the role the checkbox and the switch already use.
+It defaults to `mutedForeground`, which reaches 4.8:1 on the light background and card, 4.4:1 on light `muted`, 6.9:1 or more on the dark and OLED background and card, and 5.8:1 on dark `muted`.
+The edge stays a hairline, so the look stays calm, and no new role was added.
+`palette.border` and `palette.input` measure 1.0:1 to 1.4:1 on the surfaces, so they stay for decorative edges only, such as card, dialog and sheet borders and dividers.
+
+`test/src/tokens/zam_contrast_test.dart` checks both across several seeds and all three modes.
+
+## Components
 
 Each line says what differs per platform.
 Everything not listed stays zam_ui's own on both.
 
-- Top bar: iOS is 44 tall with a centered title and a 96-tall large-title variant, with 32 icons.
-  Android is 64 tall with a leading title and a 152-tall large variant, with 24 icons.
-- Navigation bar: iOS is a floating capsule with a faint highlight behind the active tab, 50 tall, 30 icons and `caption` labels.
-  Android is an 80-tall bar with the M3 pill indicator (64 x 32 stadium, `material/navigation_bar.dart` `_kIndicatorWidth`, `_kIndicatorHeight`) behind the active icon, 24 icons and `caption` labels.
-  Both use zam_ui colors.
-- List row and list group: iOS rows are 44, or 48 with a subtitle, in an inset group with separators inset to the text (`cupertino/list_section.dart` 14 and 42).
-  Android rows are 56, or 72 with a subtitle, with full-width or no dividers.
-  The group radius stays zam_ui's.
-- Button: iOS standard height 44 and compact 28.
-  Android standard height 40 and compact 32.
-  Variants and colors stay zam_ui's.
-- Icon button: the hit area is `minTapTarget`, 44 on iOS and 48 on Android, around a zam_ui icon.
-- Switch: iOS track is 51 x 31 (`cupertino/switch.dart`), Android track is 52 x 32 (`material/switch.dart`), both in zam_ui colors.
-  The hit area is `minTapTarget`.
-- Checkbox: the hit area is `minTapTarget`.
-  The box shape stays zam_ui's.
-- Text field: iOS height 44, Android height 56, with the label above the field on both.
-- Search field: iOS height 36 inside the top bar area.
-  Android height 56 as a full-width bar.
-- Select: the trigger uses `fieldHeight`.
-  iOS opens the options in a sheet or menu anchored per HIG, and Android opens a menu below the field.
-- Dialog: iOS is 270 wide with radius 14, padding 20, centered text and 45-tall actions stacked or side by side.
-  Android is 280 to 560 wide with radius 28, padding 24, leading-aligned text and right-aligned 40-tall actions.
-- Sheet: iOS top radius 12 with a 36 x 5 handle and no width cap.
-  Android top radius 28 with a 32 x 4 handle and a 640 maximum width.
-- Toast: iOS enters at the top, Android at the bottom (`toastAlignment`).
-- Empty state: text sizes follow the type scale, and the action button follows the button heights.
-- Filter pill: height `compactButtonHeight` (28 on iOS, 32 on Android) inside a `minTapTarget` hit area.
-- Section header: iOS uses `footnote` in the muted color above an inset group.
-  Android uses `label` at the list's leading inset.
-- Screen header: iOS uses `largeTitle` that collapses into the 44 top bar.
-  Android uses `largeTitle` in the 152 large top bar that collapses to 64.
+- `ZamScaffold`: on Android the bottom bar takes its own room below the body, and the body's bottom padding is removed.
+  On iOS the bottom bar floats over the body, which fills the screen so content scrolls under it.
+  The body's `MediaQuery` bottom padding is then the bar's height, so a `ListView` or a scrolling `ZamScreen` ends clear of the bar.
+  Only iOS scrolls to the top on a status bar tap.
+- `ZamNavigationBar` with `ZamNavigationDestination`s: on iOS a translucent, blurred capsule floats 16 from the screen edges, 50 tall, with 30 icons and a faint highlight that slides behind the active tab.
+  On Android a full-width 80-tall bar on the card color has the M3 pill indicator (64 x 32, `material/navigation_bar.dart` `_kIndicatorWidth`, `_kIndicatorHeight`) in a soft accent tint behind the active icon, with 24 icons.
+  On both the active destination shows in the accent and SemiBold, at 4.5:1 on what it sits on, labels use `caption` up to 1.3x text, and a long press shows the full label.
+- `ZamScreenHeader`: on iOS a 44 top bar with a back chevron and label, then the title as a leading large title in the room up to 96, with 32 icons.
+  On Android a 64 M3 top app bar with a back arrow and the title leading in the `title` role, with 24 icons.
+  zam_ui does not draw the M3 152 large top bar, because its Android header keeps the title in the bar.
+- `ZamSectionHeader`: a small muted header above a grouped list, in `footnote` on iOS and `label` on Android, with 16 above and 6 or 8 below.
+  It is not a card, dialog or sheet title, which use the `headline` or `title` role.
+- `ZamListTile`: on iOS rows are 44, or 48 with a subtitle, with `listRowPadding`, a 30 leading slot and a chevron on a tappable row without a trailing widget.
+  On Android rows are 56, or 72 with a subtitle, with `listRowPadding`, a 24 leading slot and no chevron.
+- `ZamListGroup`: the rows on one rounded zam_ui surface, clipped to its corners.
+  On iOS each separator starts at the text of the row above it (`cupertino/list_section.dart` 14 and 42).
+  On Android the separators run the full width.
+- `ZamDivider`: one physical pixel (1 / devicePixelRatio) thick on iOS, and 1 dp on Android (`material/divider.dart` `_DividerDefaultsM3` thickness 1).
+  The list separators and the iOS alert separators use it.
+- `ZamButton` and `ZamAsyncButton`: on iOS small is a 28 capsule, medium 44 and large 50, both on the theme's large radius.
+  On Android small is 32, medium 40 and large 56, all stadium shaped.
+  Small uses `compactButtonPadding` on both, and a button shorter than `minTapTarget` keeps a hit area that size.
+- `ZamIconButton`: on iOS a 44 square on the large radius, and on Android a 40 circle in a 48 hit area.
+- `ZamFilterPill`: a `compactButtonHeight` capsule (28 on iOS, 32 on Android) with `compactButtonPadding` inside a `minTapTarget` hit area.
+- `ZamCheckbox`: on iOS a 22 box whose content dims while pressed, and on Android an 18 box in a `stateLayerSize` state layer.
+  The box keeps zam_ui's rounded square.
+- `ZamSwitch`: on iOS a 51 x 31 track (`cupertino/switch.dart`) whose thumb stretches while pressed, and on Android a 52 x 32 track (`material/switch.dart`) whose thumb grows in a state layer.
+  Both use zam_ui colors and sit in a `minTapTarget` hit area.
+- `ZamTapTarget`: gives a child a hit area of at least `minTapTarget` without changing its drawn size.
+- `ZamTextField` with `framed`, and `ZamFormField`: the box is `fieldHeight` tall, 44 on iOS and 56 on Android, with `fieldPadding`, and the label sits above the field on both.
+- `ZamSearchField`: on iOS 36 tall on a 10 radius with an 18 icon, and on Android 56 tall as a stadium with a 24 icon.
+- `ZamSelect`: the trigger matches a framed text field, and the options open in a list below it, or above it without room, on both.
+- `ZamDialog` with `ZamDialogAction`s, on `ZamDialogSurface`: on iOS a 270-wide alert with radius 14, padding 20, centered text and 45-tall actions, side by side split by a hairline or stacked.
+  On Android a 280 to 560 wide dialog with radius 28, padding 24, leading text and 40-tall text actions at the trailing edge in a 48 hit area.
+- `showZamSheet`: on iOS top radius 12 with a 36 x 5 grabber 5 below the edge in a 15 band, and no width cap.
+  On Android top radius 28 with a 32 x 4 handle in a 48 row and a 640 maximum width.
+- `ZamToast`: on iOS a compact capsule enters below the status bar, with radius 24.
+  On Android a snack bar on the inverse surface enters at the bottom across the width, one line 48 tall.
+  It keeps zam_ui's toast radius 12 instead of the M3 snack bar's 4, as part of zam_ui's look.
+  A bottom toast sits 16 above the highest `ZamScaffold` bottom bar on screen, or 16 above the safe area without one.
+  A bar under a route that another opaque route covers does not count.
+- Dialogs, sheets and toasts appear at once when the platform asks to reduce motion.
+- `ZamEmptyState`: text sizes follow the type scale, and the action button follows the button heights.
 
-`ZamSizeTokens.minTapTarget` (44) and `androidMinTapTarget` (48) predate the metrics.
-Components move to `context.zam.metrics.minTapTarget` as the next phase adapts them.
+`ZamSizeTokens.minTapTarget` (44) and `androidMinTapTarget` (48) predate the metrics, and no zam_ui widget reads them any more.

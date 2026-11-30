@@ -199,7 +199,13 @@ class ZamThemeData {
       input: tone.input,
       ring: tone.ring ?? primary,
       selection: tone.selection ?? primary.withValues(alpha: opacities.faint),
-      primaryText: tone.primaryText ?? primary,
+      primaryText:
+          tone.primaryText ??
+          ZamOklchColor.withContrast(
+            primary,
+            surfaces: [tone.background, tone.card],
+            minContrast: 4.5,
+          ),
       primaryControl: tone.primaryControl ?? primary,
       mutedControl: tone.mutedControl ?? tone.mutedForeground,
       placeholderText: tone.placeholderText ?? tone.mutedForeground,
@@ -368,12 +374,6 @@ class ZamThemeData {
     if (platform == ZamPlatform.android) {
       final inverse = scheme.foreground;
       final onInverse = scheme.background;
-      double contrast(Color a, Color b) {
-        final la = a.computeLuminance() + 0.05;
-        final lb = b.computeLuminance() + 0.05;
-        return la > lb ? la / lb : lb / la;
-      }
-
       return ZamToastStyle(
         variant: variant,
         background: inverse,
@@ -382,7 +382,7 @@ class ZamThemeData {
         foreground: onInverse,
         subtleForeground: onInverse.withValues(alpha: opacities.nearlyOpaque),
         icon: icon,
-        iconForeground: contrast(baseColor, inverse) >= 3
+        iconForeground: ZamColorUtils.contrastRatio(baseColor, inverse) >= 3
             ? baseColor
             : onInverse,
         shadowColor: baseColor.withValues(alpha: opacities.borderTint),

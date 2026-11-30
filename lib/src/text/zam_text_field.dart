@@ -232,9 +232,10 @@ class ZamTextField extends StatefulWidget {
   /// Whether the field draws the kit's field box around the text.
   ///
   /// The box is at least [ZamPlatformMetrics.fieldHeight] tall, 44 on iOS
-  /// and 56 on Android, with the text centred in it. Its side padding is 12
-  /// on iOS and 16 on Android, as an M3 text field. It draws a hairline in
-  /// the palette's `input` role on the theme's medium radius, and a ring in
+  /// and 56 on Android, with the text centred in it, and
+  /// [ZamPlatformMetrics.fieldPadding] inside it. It draws a hairline in the
+  /// palette's `mutedControl` role, which keeps a 3:1 boundary on the
+  /// surfaces, on the theme's medium radius, and a ring in
   /// the `ring` role over it while the field has focus, so the text does not
   /// move. A tap anywhere in the box focuses the field. A disabled framed
   /// field draws at the theme's `disabled` opacity.

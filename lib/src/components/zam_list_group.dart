@@ -29,7 +29,7 @@ class ZamListGroup extends StatelessWidget {
     double indentAbove(Widget row) => switch (row) {
       ZamListTile() => row._separatorIndent(theme, direction),
       _ when theme.platform == ZamPlatform.ios =>
-        _ZamListLayout.ios.startPadding,
+        theme.metrics.listRowPadding.start,
       _ => 0,
     };
 
