@@ -7,8 +7,11 @@ part of '../overlays.dart';
 /// follows the keyboard with a short animation, and the keyboard inset is
 /// removed from the [MediaQuery] below so content does not apply it twice.
 ///
-/// The surface is at least 280 logical pixels wide, whatever [constraints]
-/// say, unless the constraints allow less than that.
+/// Its width follows the platform: at least
+/// [ZamPlatformMetrics.dialogMinWidth] whatever [constraints] say, unless the
+/// constraints allow less than that, and at most
+/// [ZamPlatformMetrics.dialogMaxWidth] unless [constraints] set a maximum.
+/// That is the fixed 270 of an iOS alert, and 280 to 560 under Material 3.
 class ZamDialogSurface extends StatelessWidget {
   /// Creates a [ZamDialogSurface] around [child].
   const ZamDialogSurface({
@@ -35,16 +38,21 @@ class ZamDialogSurface extends StatelessWidget {
   /// The border color. Defaults to the palette's border color.
   final Color? borderColor;
 
-  /// The corner radius. Defaults to the theme's dialog radius.
+  /// The corner radius. Defaults to [ZamPlatformMetrics.dialogRadius].
   final BorderRadiusGeometry? radius;
 
-  /// Size limits for the surface, on top of the 280 pixel minimum width.
+  /// Size limits for the surface, on top of the platform's minimum width.
+  /// Without a maximum width, the platform's maximum applies.
   final BoxConstraints? constraints;
 
   /// How [child] is clipped to the rounded corners.
   final Clip clipBehavior;
 
-  /// The least width of the surface, in logical pixels.
+  /// The least width of the surface under the Android rules, in logical
+  /// pixels.
+  @Deprecated(
+    'Use ZamPlatformMetrics.dialogMinWidth, which follows the platform.',
+  )
   static const double minWidth = 280;
 
   @override
@@ -52,9 +60,15 @@ class ZamDialogSurface extends StatelessWidget {
     final theme = context.zam;
     final palette = context.zamPalette;
     final viewInsets = MediaQuery.viewInsetsOf(context);
-    final limits = constraints ?? const BoxConstraints();
+    final metrics = theme.metrics;
+    final given = constraints;
+    final limits = given == null || !given.hasBoundedWidth
+        ? (given ?? const BoxConstraints()).copyWith(
+            maxWidth: math.max(metrics.dialogMaxWidth, given?.minWidth ?? 0),
+          )
+        : given;
     final least = math.min(
-      math.max(limits.minWidth, minWidth),
+      math.max(limits.minWidth, metrics.dialogMinWidth),
       limits.maxWidth,
     );
 
@@ -62,7 +76,7 @@ class ZamDialogSurface extends StatelessWidget {
       color: backgroundColor ?? palette.card,
       borderColor: borderColor ?? palette.border,
       foreground: palette.cardForeground,
-      radius: radius ?? theme.radius.dialog,
+      radius: radius ?? BorderRadius.circular(metrics.dialogRadius),
       clipBehavior: clipBehavior,
       child: child,
     );

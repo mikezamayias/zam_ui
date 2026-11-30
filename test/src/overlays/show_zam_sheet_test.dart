@@ -74,6 +74,13 @@ Future<_Opened<T>> _open<T>(
   return (host: effectiveHost, result: result);
 }
 
+/// A host page under the iOS rules.
+Future<OverlayHost> _iosHost(WidgetTester tester) async {
+  final host = OverlayHost(tester);
+  await host.pump(theme: themeFor(ZamPlatform.ios));
+  return host;
+}
+
 Finder get _surface => find.ancestor(
   of: find.byKey(_content),
   matching: find.byType(ClipRRect),
@@ -81,11 +88,20 @@ Finder get _surface => find.ancestor(
 
 void main() {
   group('showZamSheet placement', () {
-    testWidgets('a bottom sheet sits on the bottom edge at full width', (
-      tester,
-    ) async {
+    testWidgets('a bottom sheet sits on the bottom edge, 640 wide at most '
+        'on Android', (tester) async {
       _useLogicalPixels(tester);
       await _open<void>(tester);
+
+      expect(
+        tester.getRect(find.byKey(_content)),
+        const Rect.fromLTRB(80, 400, 720, 600),
+      );
+    });
+
+    testWidgets('a bottom sheet spans the full width on iOS', (tester) async {
+      _useLogicalPixels(tester);
+      await _open<void>(tester, host: await _iosHost(tester));
 
       expect(
         tester.getRect(find.byKey(_content)),
@@ -93,11 +109,15 @@ void main() {
       );
     });
 
-    testWidgets('a top sheet sits on the top edge at full width', (
+    testWidgets('a top sheet sits on the top edge at full width on iOS', (
       tester,
     ) async {
       _useLogicalPixels(tester);
-      await _open<void>(tester, side: ZamSheetSide.top);
+      await _open<void>(
+        tester,
+        side: ZamSheetSide.top,
+        host: await _iosHost(tester),
+      );
 
       expect(
         tester.getRect(find.byKey(_content)),
@@ -216,8 +236,9 @@ void main() {
       final palette = tester.element(find.byKey(_content)).zamPalette;
 
       final clip = tester.widget<ClipRRect>(_surface);
-      final radius = testTheme.radius.dialog.topLeft;
-      expect(clip.borderRadius, BorderRadius.vertical(top: radius));
+      // material/bottom_sheet.dart _BottomSheetDefaultsM3: 28.
+      const radius = Radius.circular(28);
+      expect(clip.borderRadius, const BorderRadius.vertical(top: radius));
       expect(
         tester
             .widget<ColoredBox>(
@@ -234,7 +255,7 @@ void main() {
       tester,
     ) async {
       _useLogicalPixels(tester);
-      final radius = testTheme.radius.dialog.topLeft;
+      final radius = Radius.circular(testTheme.metrics.sheetTopRadius);
       final expected = {
         ZamSheetSide.top: BorderRadius.vertical(bottom: radius),
         ZamSheetSide.left: BorderRadius.horizontal(right: radius),
@@ -759,6 +780,69 @@ void main() {
       expect(tester.getSize(pill), const Size(32, 4));
     });
 
+    testWidgets('draws the iOS grabber 5 below the top in a 15 tall band', (
+      tester,
+    ) async {
+      _useLogicalPixels(tester);
+      final semantics = tester.ensureSemantics();
+      await _open<void>(
+        tester,
+        showDragHandle: true,
+        host: await _iosHost(tester),
+      );
+      final palette = tester.element(find.byKey(_content)).zamPalette;
+      final pill = find.byWidgetPredicate(
+        (widget) =>
+            widget is DecoratedBox &&
+            widget.decoration is BoxDecoration &&
+            (widget.decoration as BoxDecoration).color == palette.mutedControl,
+      );
+
+      // cupertino/sheet.dart: a 36 by 5 grabber 5 below the top, and the
+      // content 15 below the top.
+      final surface = tester.getRect(_surface);
+      expect(tester.getSize(pill), const Size(36, 5));
+      expect(tester.getRect(pill).top, surface.top + 5);
+      expect(tester.getRect(find.byKey(_content)).top, surface.top + 15);
+      expect(surface.height, 200 + 15);
+      // The button still offers a full touch target.
+      final handle = buttonsLabeled('Dismiss').evaluate().single;
+      expect(handle.rect.height, greaterThanOrEqualTo(48));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      semantics.dispose();
+    });
+
+    testWidgets('keeps content taps below the iOS grabber band', (
+      tester,
+    ) async {
+      _useLogicalPixels(tester);
+      var taps = 0;
+      await _open<void>(
+        tester,
+        showDragHandle: true,
+        host: await _iosHost(tester),
+        builder: (_) => GestureDetector(
+          onTap: () => taps++,
+          child: _box(height: 200),
+        ),
+      );
+
+      await tester.tapAt(
+        tester.getRect(find.byKey(_content)).topCenter + const Offset(0, 10),
+      );
+      expect(taps, 1);
+    });
+
+    testWidgets('rounds an iOS sheet by 12', (tester) async {
+      _useLogicalPixels(tester);
+      await _open<void>(tester, host: await _iosHost(tester));
+
+      expect(
+        tester.widget<ClipRRect>(_surface).borderRadius,
+        const BorderRadius.vertical(top: Radius.circular(12)),
+      );
+    });
+
     testWidgets('exposes the handle to screen readers as a dismiss button', (
       tester,
     ) async {
@@ -845,6 +929,19 @@ void main() {
   });
 
   group('showZamSheet accessibility', () {
+    for (final (name, theme, brightness) in [
+      ('light', testTheme, Brightness.light),
+      ('dark', testTheme, Brightness.dark),
+      ('OLED', testTheme.copyWith(oled: true), Brightness.dark),
+    ]) {
+      test('the handle keeps a 3:1 contrast on the sheet in $name', () {
+        final palette = theme.palette(brightness);
+        final a = palette.mutedControl.computeLuminance() + 0.05;
+        final b = palette.card.computeLuminance() + 0.05;
+        expect(a > b ? a / b : b / a, greaterThanOrEqualTo(3));
+      });
+    }
+
     testWidgets('names the barrier with the localized dismiss label', (
       tester,
     ) async {
@@ -918,7 +1015,7 @@ void main() {
       expect(outside.hasPrimaryFocus, isTrue);
     });
 
-    testWidgets('fades instead of sliding when animations are reduced', (
+    testWidgets('shows the end state at once when animations are reduced', (
       tester,
     ) async {
       _useLogicalPixels(tester);
@@ -930,15 +1027,11 @@ void main() {
       await _open<void>(tester, settle: false);
       await tester.pump();
 
-      // The sheet is where it ends up from the first frame on.
+      // The sheet is where it ends up from the first frame on, and nothing
+      // animates.
       expect(tester.getRect(find.byKey(_content)).top, 400);
-      expect(
-        find.ancestor(
-          of: find.byKey(_content),
-          matching: find.byType(Opacity),
-        ),
-        findsOneWidget,
-      );
+      final route = ModalRoute.of(tester.element(find.byKey(_content)))!;
+      expect(route.animation!.isCompleted, isTrue);
       expect(
         find.ancestor(
           of: find.byKey(_content),
@@ -946,7 +1039,12 @@ void main() {
         ),
         findsNothing,
       );
-      await tester.pumpAndSettle();
+
+      // It leaves at once as well.
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(_content), findsNothing);
     });
   });
 }

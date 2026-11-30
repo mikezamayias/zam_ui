@@ -343,6 +343,11 @@ class ZamThemeData {
   }
 
   /// Resolves the [ZamToastStyle] for a specific [brightness] and toast [variant].
+  ///
+  /// Under the iOS rules the toast is a surface tinted by the variant. Under
+  /// the Android rules it is a Material 3 snack bar: the palette's foreground
+  /// as an inverse surface, with the background as its text, and the variant
+  /// color on the icon where it keeps a 3:1 contrast.
   ZamToastStyle toastStyle(Brightness brightness, ZamToastVariant variant) {
     final scheme = palette(brightness);
     final baseColor = switch (variant) {
@@ -352,13 +357,6 @@ class ZamThemeData {
       ZamToastVariant.warning => scheme.status.warning,
       ZamToastVariant.progress => scheme.muted,
     };
-    final background = scheme.background.blend(baseColor, opacities.subtleTint);
-    final border = scheme.border.blend(baseColor, opacities.borderTint);
-    final foreground = ZamColorUtils.readableOn(background);
-    final subtleForeground = Color.alphaBlend(
-      foreground.withValues(alpha: opacities.subtleTint),
-      scheme.foreground.withValues(alpha: opacities.nearlyOpaque),
-    );
     final icon = switch (variant) {
       ZamToastVariant.success => icons.success,
       ZamToastVariant.error => icons.error,
@@ -367,6 +365,37 @@ class ZamThemeData {
       ZamToastVariant.progress => icons.info,
     };
 
+    if (platform == ZamPlatform.android) {
+      final inverse = scheme.foreground;
+      final onInverse = scheme.background;
+      double contrast(Color a, Color b) {
+        final la = a.computeLuminance() + 0.05;
+        final lb = b.computeLuminance() + 0.05;
+        return la > lb ? la / lb : lb / la;
+      }
+
+      return ZamToastStyle(
+        variant: variant,
+        background: inverse,
+        // An inverse surface needs no edge.
+        border: inverse,
+        foreground: onInverse,
+        subtleForeground: onInverse.withValues(alpha: opacities.nearlyOpaque),
+        icon: icon,
+        iconForeground: contrast(baseColor, inverse) >= 3
+            ? baseColor
+            : onInverse,
+        shadowColor: baseColor.withValues(alpha: opacities.borderTint),
+      );
+    }
+
+    final background = scheme.background.blend(baseColor, opacities.subtleTint);
+    final border = scheme.border.blend(baseColor, opacities.borderTint);
+    final foreground = ZamColorUtils.readableOn(background);
+    final subtleForeground = Color.alphaBlend(
+      foreground.withValues(alpha: opacities.subtleTint),
+      scheme.foreground.withValues(alpha: opacities.nearlyOpaque),
+    );
     return ZamToastStyle(
       variant: variant,
       background: background,

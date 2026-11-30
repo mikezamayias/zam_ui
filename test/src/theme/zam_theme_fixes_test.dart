@@ -97,7 +97,8 @@ void main() {
 
   group('toast status colors', () {
     for (final brightness in Brightness.values) {
-      test('success, info, warning, error differ in $brightness', () {
+      test('success, info, warning, error differ on iOS in $brightness', () {
+        final ios = testTheme.copyWith(platform: ZamPlatform.ios);
         final backgrounds = [
           for (final v in [
             ZamToastVariant.success,
@@ -105,7 +106,7 @@ void main() {
             ZamToastVariant.warning,
             ZamToastVariant.error,
           ])
-            testTheme.toastStyle(brightness, v).background,
+            ios.toastStyle(brightness, v).background,
         ];
         expect(backgrounds.toSet(), hasLength(4));
       });

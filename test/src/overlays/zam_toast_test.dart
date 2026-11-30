@@ -92,7 +92,7 @@ void main() {
       expect(find.text('Saved'), findsNothing);
     });
 
-    testWidgets('shows an action below the description', (tester) async {
+    testWidgets('shows an action at the trailing end', (tester) async {
       final context = await _pump(tester);
 
       ZamToast.show(
@@ -105,8 +105,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
 
       expect(
-        tester.getRect(find.byKey(_content)).top,
-        greaterThan(tester.getRect(find.text('Check your connection.')).bottom),
+        tester.getRect(find.byKey(_content)).left,
+        greaterThan(tester.getRect(find.text('Check your connection.')).right),
       );
       await tester.pumpAndSettle(const Duration(seconds: 6));
     });

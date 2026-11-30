@@ -382,6 +382,7 @@ void main() {
           context: context,
           builder: (_) => const ZamDialogSurface(
             insetPadding: EdgeInsetsDirectional.only(start: 100, end: 20),
+            constraints: BoxConstraints(maxWidth: 2000),
             child: SizedBox(key: _content, width: 2000, height: 40),
           ),
         ),
