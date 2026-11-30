@@ -104,6 +104,21 @@ class ZamPageRoute<T> extends PageRoute<T> {
   @override
   String? get barrierLabel => null;
 
+  /// The dim fades in with the page and is gone once the page has settled,
+  /// so a page that paints no background of its own does not stay dimmed.
+  /// It returns while the page leaves or follows a back swipe.
+  @override
+  Widget buildModalBarrier() {
+    final color = barrierColor;
+    if (color == null || offstage) return super.buildModalBarrier();
+    return AnimatedModalBarrier(
+      color: _ZamTransitionDim(animation!, color, barrierCurve),
+      dismissible: barrierDismissible,
+      semanticsLabel: barrierLabel,
+      barrierSemanticsDismissible: semanticsDismissible,
+    );
+  }
+
   /// The page below only moves with a page that runs the same transition,
   /// and never under a fullscreen dialog.
   @override
@@ -187,4 +202,22 @@ class ZamPageRoute<T> extends PageRoute<T> {
 
   @override
   String get debugLabel => '${super.debugLabel}(${settings.name})';
+}
+
+// The barrier color of [ZamPageRoute]: [color] faded in along [curve] while
+// the route's animation runs, and none once it has completed. Color.lerp from
+// null scales only the alpha, as the ModalRoute barrier's ColorTween does.
+class _ZamTransitionDim extends Animation<Color?>
+    with AnimationWithParentMixin<double> {
+  _ZamTransitionDim(this.parent, this.color, this.curve);
+
+  @override
+  final Animation<double> parent;
+  final Color color;
+  final Curve curve;
+
+  @override
+  Color? get value => parent.isCompleted
+      ? null
+      : Color.lerp(null, color, curve.transform(parent.value));
 }

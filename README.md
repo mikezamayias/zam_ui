@@ -80,7 +80,7 @@ dependencies:
   zam_ui:
     git:
       url: https://github.com/mikezamayias/zam_ui.git
-      ref: v0.5.2
+      ref: v0.5.3
 ```
 
 `zam_ui` is not on pub.dev. Install it from git with a version tag.
@@ -252,6 +252,17 @@ final gold = context.zamExtension<BrandTokens>()?.gold;
 `ZamThemeData(extensions: ...)` takes at most one extension per type, and `copyWith(extensions: ...)` replaces the whole set.
 `ZamThemeData.extension<T>()` and `context.zamExtension<T>()` return null when the theme has no extension of that type.
 Override `==` and `hashCode` so a theme with equal tokens counts as unchanged.
+
+## Upgrading from 0.5.2
+
+No API was added, removed or renamed.
+These behave differently:
+
+- Under the Android rules a `ZamScreenHeader` whose title and subtitle outgrow the 64 bar keeps 18 above the title and below the subtitle, so the grown bar is 36 taller than its text.
+  A header whose text fits the 64 bar keeps it, as one without a subtitle or with a one-line subtitle does at the default text size.
+- Under the iOS rules `ZamPageRoute` dims the page below only while a page slides in or out and during the back swipe.
+  In 0.5.2 the dim, black at 0.1, stayed under every settled page, so a page that paints no background of its own looked about 10 percent darker, and now it shows the background behind the navigator.
+  An app that painted its own background only to hide the dim can drop it.
 
 ## Upgrading from 0.5.1
 

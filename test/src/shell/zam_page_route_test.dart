@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zam_ui/zam_ui.dart';
@@ -596,6 +597,99 @@ void main() {
 
       expect(find.text('next'), findsNothing);
     }, variant: _android);
+  });
+
+  group('ZamPageRoute dim', () {
+    const frame = ValueKey<String>('frame');
+
+    const white = Color(0xFFFFFFFF);
+
+    // Neither page paints a background, so every pixel shows the white
+    // behind the navigator, dimmed by any barrier in between.
+    Future<void> pumpTransparent(WidgetTester tester) async {
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: frame,
+          child: ZamApp(
+            backgroundColor: white,
+            theme: testTheme,
+            themeMode: ZamThemeMode.light,
+            navigatorKey: navigatorKey,
+            home: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<Color> pixelAt(WidgetTester tester, Offset at) async {
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(frame),
+      );
+      final bytes = (await tester.runAsync(() async {
+        final image = await boundary.toImage();
+        try {
+          return await image.toByteData();
+        } finally {
+          image.dispose();
+        }
+      }))!;
+      final i =
+          (at.dy.round() * boundary.size.width.round() + at.dx.round()) * 4;
+      return Color.fromARGB(
+        bytes.getUint8(i + 3),
+        bytes.getUint8(i),
+        bytes.getUint8(i + 1),
+        bytes.getUint8(i + 2),
+      );
+    }
+
+    double luminance(Color color) => color.computeLuminance();
+
+    testWidgets('iOS dims the page below only while the page slides in', (
+      tester,
+    ) async {
+      await pumpTransparent(tester);
+      const at = Offset(10, 300);
+      // The first page has settled too, so nothing dims it either.
+      final rest = await pixelAt(tester, at);
+      expect(rest, white);
+
+      unawaited(push<void>(tester, builder: (_) => const SizedBox.expand()));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      // Mid push, the page below is dimmed.
+      expect(luminance(await pixelAt(tester, at)), lessThan(luminance(rest)));
+
+      await tester.pumpAndSettle();
+      // Once the page has settled, nothing dims it.
+      expect(await pixelAt(tester, at), white);
+    }, variant: _ios);
+
+    testWidgets('iOS dims the page below during the back swipe only', (
+      tester,
+    ) async {
+      await pumpTransparent(tester);
+      const at = Offset(10, 300);
+      final rest = await pixelAt(tester, at);
+      expect(rest, white);
+      unawaited(push<void>(tester, builder: (_) => const SizedBox.expand()));
+      await tester.pumpAndSettle();
+
+      final gesture = await tester.startGesture(const Offset(5, 300));
+      // The first move wins the drag, and the second moves the page.
+      await gesture.moveBy(const Offset(20, 0));
+      await gesture.moveBy(const Offset(100, 0));
+      await tester.pump();
+      expect(navigator().userGestureInProgress, isTrue);
+      expect(luminance(await pixelAt(tester, at)), lessThan(luminance(rest)));
+
+      // Once the page has settled after the release, nothing dims it.
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(navigator().userGestureInProgress, isFalse);
+      expect(await pixelAt(tester, at), white);
+    }, variant: _ios);
   });
 
   group('ZamPageRoute with Reduce Motion', () {
