@@ -24,9 +24,11 @@ class ZamSelectionArea extends StatelessWidget {
   Widget build(BuildContext context) {
     return SelectableRegion(
       focusNode: focusNode,
-      selectionControls: _zamTextSelectionControls,
+      selectionControls: _zamSelectionControlsOf(context),
       contextMenuBuilder: _zamSelectableRegionContextMenu,
-      magnifierConfiguration: _zamMagnifierConfiguration(),
+      magnifierConfiguration: _zamMagnifierConfiguration(
+        _zamPlatformOf(context),
+      ),
       child: child,
     );
   }

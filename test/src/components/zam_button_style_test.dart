@@ -160,12 +160,11 @@ void main() {
           ),
         );
 
-        final decoration = _decoration(tester);
-        expect(decoration.border!.radius, radius);
-        final ring = decoration.secondaryFocusedBorder!;
+        expect(_decoration(tester).border!.radius, radius);
+        // ZamPressable draws the state layer and the focus ring on it.
         expect(
-          ring.radius,
-          radius.add(BorderRadius.circular(ring.offset ?? 0)),
+          tester.widget<ZamPressable>(find.byType(ZamPressable)).radius,
+          radius,
         );
 
         final style = _labelStyle(tester);
@@ -314,24 +313,19 @@ void main() {
 
   group('without overrides', () {
     for (final variant in ZamButtonVariant.values) {
-      testWidgets('${variant.name} keeps the theme look', (tester) async {
+      testWidgets('${variant.name} keeps the theme colors', (tester) async {
         await tester.pumpApp(
           ZamButton(label: 'Save', onPressed: () {}, variant: variant),
         );
         final theme = _variantTheme(tester, variant);
 
-        final decoration = _decoration(tester);
-        expect(decoration.color, theme.backgroundColor);
-        expect(decoration.border?.radius, theme.decoration?.border?.radius);
-        expect(
-          decoration.secondaryFocusedBorder,
-          theme.decoration?.secondaryFocusedBorder,
-        );
+        expect(_decoration(tester).color, theme.backgroundColor);
         expect(_labelStyle(tester).color, theme.foregroundColor);
 
+        // Hover is ZamPressable's layer, so the fill and label stay.
         final mouse = await _hover(tester);
-        expect(_decoration(tester).color, theme.hoverBackgroundColor);
-        expect(_labelStyle(tester).color, theme.hoverForegroundColor);
+        expect(_decoration(tester).color, theme.backgroundColor);
+        expect(_labelStyle(tester).color, theme.foregroundColor);
         await mouse.removePointer();
       });
     }
@@ -360,7 +354,7 @@ void main() {
       expect(_labelStyle(tester).color, label);
 
       final mouse = await _hover(tester);
-      expect(_decoration(tester).color?.a, testTheme.opacities.nearlyOpaque);
+      expect(_decoration(tester).color, destructive);
       expect(_labelStyle(tester).color, label);
       await mouse.removePointer();
 
@@ -368,7 +362,7 @@ void main() {
         tester.getCenter(find.byType(ZamButton)),
       );
       await tester.pump();
-      expect(_decoration(tester).color?.a, testTheme.opacities.nearlyOpaque);
+      expect(_decoration(tester).color, destructive);
       expect(_labelStyle(tester).color, label);
       await press.up();
     });

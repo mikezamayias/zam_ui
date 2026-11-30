@@ -27,6 +27,12 @@ BoxDecoration _overlay(WidgetTester tester) {
 
 Color get _foreground => testTheme.palette(Brightness.light).foreground;
 
+// The test host follows the Android rules, which draw a state layer.
+const ZamPlatformMetrics _android = ZamPlatformMetrics.android;
+
+// Whether the overlay draws nothing.
+Matcher get _clear => isA<Color>().having((color) => color.a, 'alpha', 0);
+
 void main() {
   group('ZamPressable', () {
     testWidgets('calls onTap on a tap and onLongPress on a long press', (
@@ -61,20 +67,22 @@ void main() {
       );
       final opacities = testTheme.opacities;
 
-      expect(_overlay(tester).color, testTheme.colors.transparent);
+      expect(_overlay(tester).color, _clear);
 
       final gesture = await tester.startGesture(
         tester.getCenter(find.byKey(const Key('target'))),
       );
       await tester.pump();
+      await tester.pump(_android.pressDuration);
       expect(
         _overlay(tester).color,
-        opacities.apply(_foreground, opacities.pressed),
+        opacities.apply(_foreground, _android.pressedLayerOpacity),
       );
 
       await gesture.up();
       await tester.pump();
-      expect(_overlay(tester).color, testTheme.colors.transparent);
+      await tester.pump(_android.releaseDuration);
+      expect(_overlay(tester).color, _clear);
     });
 
     testWidgets('draws the press overlay during a long press only', (
@@ -91,14 +99,16 @@ void main() {
         tester.getCenter(find.byKey(const Key('target'))),
       );
       await tester.pump();
+      await tester.pump(_android.pressDuration);
       expect(
         _overlay(tester).color,
-        opacities.apply(_foreground, opacities.pressed),
+        opacities.apply(_foreground, _android.pressedLayerOpacity),
       );
 
       await gesture.up();
       await tester.pump();
-      expect(_overlay(tester).color, testTheme.colors.transparent);
+      await tester.pump(_android.releaseDuration);
+      expect(_overlay(tester).color, _clear);
     });
 
     testWidgets('draws a lighter overlay on hover', (tester) async {
@@ -113,6 +123,7 @@ void main() {
 
       await mouse.moveTo(tester.getCenter(find.byKey(const Key('target'))));
       await tester.pump();
+      await tester.pump(_android.pressDuration);
       final opacities = testTheme.opacities;
       expect(
         _overlay(tester).color,
@@ -121,7 +132,8 @@ void main() {
 
       await mouse.moveTo(const Offset(1, 1));
       await tester.pump();
-      expect(_overlay(tester).color, testTheme.colors.transparent);
+      await tester.pump(_android.releaseDuration);
+      expect(_overlay(tester).color, _clear);
     });
 
     testWidgets('Enter and Space activate onTap and a ring shows on focus', (
@@ -183,7 +195,7 @@ void main() {
 
       expect(taps, 0);
       expect(focusNode.hasFocus, isFalse);
-      expect(_overlay(tester).color, testTheme.colors.transparent);
+      expect(_overlay(tester).color, _clear);
     });
 
     testWidgets('is inactive with no callback', (tester) async {
@@ -208,7 +220,9 @@ void main() {
       await tester.pump();
 
       await tester.pumpApp(build(enabled: false));
-      expect(_overlay(tester).color, testTheme.colors.transparent);
+      await tester.pump();
+      await tester.pump(_android.releaseDuration);
+      expect(_overlay(tester).color, _clear);
       await gesture.up();
     });
 
@@ -278,6 +292,72 @@ void main() {
       );
 
       expect(_overlay(tester).borderRadius, radius);
+    });
+
+    testWidgets('dims the content on iOS and draws a state layer on Android', (
+      tester,
+    ) async {
+      Future<({double opacity, Color layer})> pressedOn(
+        ZamPlatform platform,
+      ) async {
+        await tester.pumpApp(
+          Center(
+            child: ZamPressable(onTap: () {}, child: _target),
+          ),
+          theme: testTheme.copyWith(platform: platform),
+        );
+        final metrics = ZamPlatformMetrics.of(platform);
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byKey(const Key('target'))),
+        );
+        await tester.pump();
+        await tester.pump(metrics.pressDuration);
+        final opacity = tester.widgetList<AnimatedOpacity>(
+          find.descendant(
+            of: find.byType(ZamPressable),
+            matching: find.byType(AnimatedOpacity),
+          ),
+        );
+        final result = (
+          opacity: opacity.isEmpty ? 1.0 : opacity.single.opacity,
+          layer: _overlay(tester).color!,
+        );
+        await gesture.up();
+        await tester.pump();
+        await tester.pump(metrics.releaseDuration);
+        return result;
+      }
+
+      final ios = await pressedOn(ZamPlatform.ios);
+      expect(ios.opacity, ZamPlatformMetrics.ios.pressedContentOpacity);
+      expect(ios.layer, _clear);
+
+      final android = await pressedOn(ZamPlatform.android);
+      expect(android.opacity, 1);
+      expect(
+        android.layer,
+        testTheme.opacities.apply(_foreground, _android.pressedLayerOpacity),
+      );
+    });
+
+    testWidgets('fades the press feedback in over the press duration', (
+      tester,
+    ) async {
+      await tester.pumpApp(
+        Center(
+          child: ZamPressable(onTap: () {}, child: _target),
+        ),
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('target'))),
+      );
+      await tester.pump();
+      await tester.pump(_android.pressDuration ~/ 2);
+      final alpha = _overlay(tester).color!.a;
+      expect(alpha, greaterThan(0));
+      expect(alpha, lessThan(_android.pressedLayerOpacity));
+      await gesture.up();
+      await tester.pumpAndSettle();
     });
   });
 }

@@ -59,7 +59,7 @@ class ZamEmptyState extends StatelessWidget {
             SizedBox(height: theme.spacing.md),
             Text(
               title,
-              style: theme.typography.emptyTitle(context),
+              style: theme.typography.title(context),
               textAlign: TextAlign.center,
             ),
             SizedBox(height: theme.spacing(1.5)),
@@ -69,9 +69,10 @@ class ZamEmptyState extends StatelessWidget {
               ),
               child: Text(
                 message,
-                style: theme.typography
-                    .bodySmall(context, color: scheme.mutedForeground)
-                    .copyWith(height: theme.typography.bodyLineHeight),
+                style: theme.typography.subhead(
+                  context,
+                  color: scheme.mutedForeground,
+                ),
                 textAlign: TextAlign.center,
               ),
             ),

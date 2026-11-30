@@ -42,6 +42,7 @@ class _ZamBackGestureController<T> {
     required this.controller,
     required this.getIsActive,
     required this.getIsCurrent,
+    required this.settleDuration,
   }) {
     navigator.didStartUserGesture();
   }
@@ -55,6 +56,9 @@ class _ZamBackGestureController<T> {
   final ValueGetter<bool> getIsActive;
   final ValueGetter<bool> getIsCurrent;
 
+  /// How long the page takes to settle after release.
+  final Duration settleDuration;
+
   /// Moves the page by [delta], a fraction of the page width.
   void dragUpdate(double delta) {
     controller.value -= delta;
@@ -64,7 +68,7 @@ class _ZamBackGestureController<T> {
   /// second: back on top, or popped.
   void dragEnd(double velocity) {
     const Curve curve = Curves.fastEaseInToSlowEaseOut;
-    final duration = ZamDurationToken.medium3.duration;
+    final duration = settleDuration;
     final isCurrent = getIsCurrent();
     final bool animateForward;
 

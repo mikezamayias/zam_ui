@@ -23,6 +23,14 @@ abstract final class ZamColorUtils {
     return onBlack >= onWhite ? black : white;
   }
 
+  /// The WCAG 2 contrast ratio of [a] and [b], from 1 to 21. Alpha is
+  /// ignored.
+  static double contrastRatio(Color a, Color b) {
+    final la = a.computeLuminance() + 0.05;
+    final lb = b.computeLuminance() + 0.05;
+    return la > lb ? la / lb : lb / la;
+  }
+
   /// Linearly interpolates between [base] color and [overlay] by [amount].
   static Color mix(Color base, Color overlay, double amount) {
     final t = amount.clamp(0, 1).toDouble();

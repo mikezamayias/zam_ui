@@ -69,10 +69,7 @@ void main() {
         _theme(),
         isNot(
           _theme().copyWith(
-            typography: const ZamTypographyTokens(
-              fontFamily: 'Test Sans',
-              bodySize: 15,
-            ),
+            typography: const ZamTypographyTokens(fontFamily: 'Other Sans'),
           ),
         ),
       );
@@ -98,46 +95,10 @@ void main() {
     });
   });
 
-  group('ZamTypographyTokens scale', () {
-    testWidgets('defaults are unchanged', (tester) async {
-      const t = ZamTypographyTokens(fontFamily: 'x');
-      expect(t.displaySize, 28);
-      expect(t.bodySize, 14);
-      expect(t.monoLabelSize, 10);
-      expect(t.bodyLineHeight, 1.5);
-      expect(t.inputLineHeight, 1.58);
-      expect(t.bold, FontWeight.w700);
-      expect(t.light, FontWeight.w300);
-    });
-
-    testWidgets('overrides change the matching style', (tester) async {
-      late TextStyle body;
-      late TextStyle display;
-      final theme = testTheme.copyWith(
-        typography: const ZamTypographyTokens(
-          fontFamily: 'Test Sans',
-          bodySize: 20,
-          bold: FontWeight.w900,
-        ),
-      );
-      await tester.pumpApp(
-        Builder(
-          builder: (context) {
-            body = theme.typography.body(context);
-            display = theme.typography.display(context);
-            return const SizedBox();
-          },
-        ),
-        theme: theme,
-      );
-      expect(body.fontSize, 20);
-      expect(display.fontWeight, FontWeight.w900);
-    });
-  });
-
   group('toast status colors', () {
     for (final brightness in Brightness.values) {
-      test('success, info, warning, error differ in $brightness', () {
+      test('success, info, warning, error differ on iOS in $brightness', () {
+        final ios = testTheme.copyWith(platform: ZamPlatform.ios);
         final backgrounds = [
           for (final v in [
             ZamToastVariant.success,
@@ -145,7 +106,7 @@ void main() {
             ZamToastVariant.warning,
             ZamToastVariant.error,
           ])
-            testTheme.toastStyle(brightness, v).background,
+            ios.toastStyle(brightness, v).background,
         ];
         expect(backgrounds.toSet(), hasLength(4));
       });

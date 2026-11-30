@@ -1,16 +1,24 @@
+import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shad/shad.dart';
 import 'package:zam_ui/src/controls.dart';
 import 'package:zam_ui/src/overlays.dart';
+import 'package:zam_ui/src/shell.dart' show zamBottomBarClearance;
 import 'package:zam_ui/src/theme.dart';
+import 'package:zam_ui/src/tokens.dart';
+import 'package:zam_ui/src/utils.dart' show ZamOklchColor;
 
 part 'components/zam_button_variant.dart';
 part 'components/zam_button_size.dart';
 part 'components/zam_screen.dart';
 part 'components/zam_screen_header.dart';
 part 'components/zam_section_header.dart';
+part 'components/zam_navigation_bar.dart';
+part 'components/zam_navigation_destination.dart';
 part 'components/zam_surface.dart';
 part 'components/zam_empty_state.dart';
 part 'components/zam_stat_tile.dart';
@@ -20,6 +28,7 @@ part 'components/zam_async_button.dart';
 part 'components/zam_button_style.dart';
 part 'components/zam_icon_button.dart';
 part 'components/zam_dialog.dart';
+part 'components/zam_dialog_action.dart';
 part 'components/zam_toast_content.dart';
 part 'components/zam_toast.dart';
 part 'components/zam_skeleton.dart';
@@ -28,4 +37,5 @@ part 'components/_zam_sliding_gradient_transform.dart';
 part 'components/_zam_loading_dot.dart';
 part 'components/zam_divider.dart';
 part 'components/zam_list_tile.dart';
+part 'components/zam_list_group.dart';
 part 'components/zam_form_field.dart';

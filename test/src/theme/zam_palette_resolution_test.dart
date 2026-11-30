@@ -30,7 +30,8 @@ ShadThemeData _v030ShadThemeData(
     brightness: brightness,
     radius: theme.radius.lg,
     spacing: theme.spacing.toShadSpacing(),
-    textTheme: ShadTextTheme(family: theme.typography.fontFamily),
+    textTheme: theme.typography.toShadTextTheme(),
+    style: theme.typography.toShadStyle(),
     destructiveButtonTheme: ShadButtonTheme(
       backgroundColor: tone.destructive,
       hoverBackgroundColor: destructiveHover,
@@ -203,7 +204,21 @@ void main() {
           expect(palette.input, scheme.input);
           expect(palette.ring, scheme.ring);
           expect(palette.selection, scheme.selection);
-          expect(palette.primaryText, scheme.primary);
+          // 0.5.0 moves the default accent text to 4.5:1 on the background
+          // and the card, and leaves a primary that reaches it unchanged.
+          final surfaces = [scheme.background, scheme.card];
+          if (surfaces.every(
+            (s) => ZamColorUtils.contrastRatio(scheme.primary, s) >= 4.5,
+          )) {
+            expect(palette.primaryText, scheme.primary);
+          } else {
+            for (final surface in surfaces) {
+              expect(
+                ZamColorUtils.contrastRatio(palette.primaryText, surface),
+                greaterThanOrEqualTo(4.5),
+              );
+            }
+          }
           expect(palette.primaryControl, scheme.primary);
           expect(palette.mutedControl, scheme.mutedForeground);
           expect(palette.placeholderText, scheme.mutedForeground);
@@ -362,9 +377,11 @@ void main() {
       expect(dark, isNot(oled));
     });
 
-    test('drives the toast surfaces', () {
-      Color background(ZamThemeData theme, Brightness brightness) =>
-          theme.toastStyle(brightness, ZamToastVariant.info).background;
+    test('drives the tinted iOS toast surfaces', () {
+      Color background(ZamThemeData theme, Brightness brightness) => theme
+          .copyWith(platform: ZamPlatform.ios)
+          .toastStyle(brightness, ZamToastVariant.info)
+          .background;
 
       expect(
         background(oled, Brightness.dark),

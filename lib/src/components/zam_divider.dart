@@ -1,6 +1,11 @@
 part of '../components.dart';
 
 /// Tokenized horizontal and vertical divider component.
+///
+/// Its default thickness follows the platform of the theme
+/// ([ZamThemeData.platform]): one physical pixel on iOS, as iOS separators
+/// are, and the 1 dp of a Material 3 divider on Android. [ZamListGroup] and
+/// [ZamListTile.showDivider] draw their separators with it.
 class ZamDivider extends StatelessWidget {
   /// Creates a horizontal [ZamDivider].
   const ZamDivider({
@@ -24,7 +29,8 @@ class ZamDivider extends StatelessWidget {
   /// Custom divider color.
   final Color? color;
 
-  /// Custom stroke thickness.
+  /// Custom stroke thickness. Null uses one physical pixel on iOS and
+  /// [ZamStrokeTokens.hairline] on Android.
   final double? thickness;
 
   /// Leading indent padding.
@@ -41,7 +47,13 @@ class ZamDivider extends StatelessWidget {
     final theme = context.zam;
     final scheme = ShadTheme.of(context).colorScheme;
     final effectiveColor = color ?? scheme.border;
-    final effectiveThickness = thickness ?? theme.strokes.hairline;
+    final effectiveThickness =
+        thickness ??
+        switch (theme.platform) {
+          ZamPlatform.ios => 1 / MediaQuery.devicePixelRatioOf(context),
+          // material/divider.dart _DividerDefaultsM3 thickness 1.
+          ZamPlatform.android => theme.strokes.hairline,
+        };
 
     if (vertical) {
       return Padding(

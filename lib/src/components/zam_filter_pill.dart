@@ -1,6 +1,13 @@
 part of '../components.dart';
 
 /// Filter pill button component supporting toggle selection states.
+///
+/// The pill is a capsule [ZamPlatformMetrics.compactButtonHeight] tall, 28
+/// on iOS as a small capsule button and 32 on Android as an M3 filter chip,
+/// inside a hit area of at least the platform's minimum tap target. Its
+/// hairline edge is the palette's `mutedControl` role, which keeps a 3:1
+/// boundary on the surfaces. Its label uses the `label` role. At large text sizes the pill grows with its
+/// label.
 class ZamFilterPill extends StatelessWidget {
   /// Creates a [ZamFilterPill].
   const ZamFilterPill({
@@ -23,40 +30,50 @@ class ZamFilterPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.zam;
     final scheme = ShadTheme.of(context).colorScheme;
+    final radius = theme.radius.pill;
 
     return Semantics(
+      container: true,
       button: true,
+      focusable: true,
       selected: selected,
       label: label,
       onTap: onTap,
-      child: ZamPressable(
-        onTap: onTap,
-        radius: theme.radius.pill,
-        child: ConstrainedBox(
-          constraints: theme.sizes.minTapTargetConstraints,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: selected ? scheme.secondary : theme.colors.transparent,
-              borderRadius: theme.radius.pill,
-              border: Border.fromBorderSide(
-                theme.strokes.border(scheme.border),
-              ),
+      excludeSemantics: true,
+      child: ZamTapTarget(
+        child: ZamPressable(
+          onTap: onTap,
+          radius: radius,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: theme.metrics.compactButtonHeight,
+              minWidth: theme.metrics.compactButtonHeight,
             ),
-            // The factors keep the pill at its content size above the
-            // minimum, and centre the label in the room the minimum adds.
-            child: Center(
-              widthFactor: 1,
-              heightFactor: 1,
-              child: Padding(
-                padding: theme.insets.symmetric(
-                  horizontal: theme.spacing(3),
-                  vertical: theme.spacing(1.5),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: selected ? scheme.secondary : theme.colors.transparent,
+                borderRadius: radius,
+                // `mutedControl` keeps a 3:1 boundary (WCAG 1.4.11).
+                border: Border.fromBorderSide(
+                  theme.strokes.border(context.zamPalette.mutedControl),
                 ),
-                child: Text(
-                  label,
-                  style: theme.typography.label(
-                    context,
-                    color: scheme.foreground,
+              ),
+              // The factors keep the pill at its content size above the
+              // minimum, and centre the label in the room the minimum adds.
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Padding(
+                  padding: theme.insets.symmetric(
+                    horizontal: theme.metrics.compactButtonPadding,
+                    vertical: theme.spacing.xs,
+                  ),
+                  child: Text(
+                    label,
+                    style: theme.typography.label(
+                      context,
+                      color: scheme.foreground,
+                    ),
                   ),
                 ),
               ),

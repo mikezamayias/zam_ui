@@ -154,8 +154,12 @@ class _ZamSheetFrameState extends State<_ZamSheetFrame> {
     final side = widget.side;
     final media = MediaQuery.of(context);
     final animation = _route?.animation ?? kAlwaysCompleteAnimation;
-    final radius = (widget.radius ?? side._cornersFor(theme.radius.dialog))
-        .resolve(Directionality.of(context));
+    final radius =
+        (widget.radius ??
+                side._cornersFor(
+                  BorderRadius.circular(theme.metrics.sheetTopRadius),
+                ))
+            .resolve(Directionality.of(context));
     final inset = widget.useSafeArea
         ? _safeInset(media.padding)
         : theme.insets.zero;
@@ -173,7 +177,11 @@ class _ZamSheetFrameState extends State<_ZamSheetFrame> {
           removeRight: widget.useSafeArea && inset.right > 0,
         );
     final handle = widget.showDragHandle && side._isVertical
-        ? _ZamSheetHandle(label: widget.dismissLabel, onDismiss: _close)
+        ? _ZamSheetHandle(
+            label: widget.dismissLabel,
+            onDismiss: _close,
+            atTop: side == ZamSheetSide.bottom,
+          )
         : null;
 
     Widget surface = _ZamOverlaySurface(
@@ -225,9 +233,9 @@ class _ZamSheetFrameState extends State<_ZamSheetFrame> {
       animation: animation,
       child: KeyedSubtree(key: _frameKey, child: surface),
       builder: (context, child) {
-        if (reduceMotion && !_dragged) {
-          return Opacity(opacity: animation.value, child: child);
-        }
+        // The route runs no animation under reduced motion, so the sheet
+        // stays in place until it is dragged.
+        if (reduceMotion && !_dragged) return child!;
         final curve = _dragged
             ? Curves.linear
             : animation.status == AnimationStatus.reverse
@@ -261,10 +269,11 @@ class _ZamSheetFrameState extends State<_ZamSheetFrame> {
               box.maxWidth * _sideWidthFraction,
               theme.spacing(_sideMaxWidthSteps),
             );
+            final across = math.min(box.maxWidth, theme.metrics.sheetMaxWidth);
             final constraints = side._isVertical
                 ? BoxConstraints(
-                    minWidth: box.maxWidth,
-                    maxWidth: box.maxWidth,
+                    minWidth: across,
+                    maxWidth: across,
                     maxHeight: available * widget.maxHeightFraction,
                   )
                 : BoxConstraints.tightFor(width: width, height: box.maxHeight);

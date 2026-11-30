@@ -1,6 +1,13 @@
 part of '../components.dart';
 
 /// Icon button component requiring semantic labels for interactive instances.
+///
+/// It draws [icon] in a [ZamButton] frame of the given [variant], and its
+/// hit area is always at least the platform's minimum tap target:
+///
+/// * iOS: a 44 square on the theme's large radius, the HIG minimum tap
+///   target.
+/// * Android: a 40 circle inside a 48 hit area, as an M3 icon button.
 class ZamIconButton extends StatelessWidget {
   /// Creates a [ZamIconButton].
   const ZamIconButton({
@@ -24,41 +31,33 @@ class ZamIconButton extends StatelessWidget {
   /// Visual variant style.
   final ZamButtonVariant variant;
 
-  /// Custom dimension (width and height).
+  /// Custom dimension (width and height) of the drawn button. The hit area
+  /// stays at least the minimum tap target.
   final double? size;
 
   /// Accessibility semantic label.
   final String? semanticLabel;
 
+  // material/icon_button.dart _IconButtonDefaultsM3 minimumSize Size(40, 40).
+  // Only the icon button uses it, so it stays here.
+  static const double _androidDimension = 40;
+
   @override
   Widget build(BuildContext context) {
     final theme = context.zam;
-    final dimension = size ?? theme.sizes.minTapTarget;
-    final shadVariant = switch (variant) {
-      ZamButtonVariant.primary => ShadButtonVariant.primary,
-      ZamButtonVariant.secondary => ShadButtonVariant.secondary,
-      ZamButtonVariant.outline => ShadButtonVariant.outline,
-      ZamButtonVariant.ghost => ShadButtonVariant.ghost,
-      ZamButtonVariant.destructive => ShadButtonVariant.destructive,
-      ZamButtonVariant.link => ShadButtonVariant.link,
-    };
+    final ios = theme.platform == ZamPlatform.ios;
+    final dimension =
+        size ?? (ios ? theme.metrics.minTapTarget : _androidDimension);
 
-    return Semantics(
-      container: true,
-      button: true,
-      enabled: onPressed != null,
+    return ZamButton(
       label: semanticLabel,
-      onTap: onPressed,
-      excludeSemantics: true,
-      child: ShadButton.raw(
-        variant: shadVariant,
-        enabled: onPressed != null,
-        onPressed: onPressed,
-        width: dimension,
-        height: dimension,
-        padding: theme.insets.zero,
-        child: icon,
-      ),
+      onPressed: onPressed,
+      variant: variant,
+      width: dimension,
+      height: dimension,
+      padding: theme.insets.zero,
+      style: ZamButtonStyle(radius: ios ? theme.radius.lg : theme.radius.pill),
+      child: icon,
     );
   }
 }

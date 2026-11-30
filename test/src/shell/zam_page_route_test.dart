@@ -25,14 +25,21 @@ void main() {
     WidgetTester tester, {
     TextDirection textDirection = TextDirection.ltr,
     Widget? home,
+    bool reduceMotion = false,
   }) async {
     await tester.pumpWidget(
       ZamApp(
         theme: testTheme,
         themeMode: ZamThemeMode.light,
         navigatorKey: navigatorKey,
-        builder: (context, child) =>
-            Directionality(textDirection: textDirection, child: child!),
+        // The builder sits above the navigator, as the platform's
+        // MediaQuery does.
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(disableAnimations: reduceMotion),
+          child: Directionality(textDirection: textDirection, child: child!),
+        ),
         home: home ?? _page('home'),
       ),
     );
@@ -591,6 +598,66 @@ void main() {
     }, variant: _android);
   });
 
+  group('ZamPageRoute with Reduce Motion', () {
+    for (final (name, variant) in [('iOS', _ios), ('Android', _android)]) {
+      testWidgets('$name shows and removes the page at once', (tester) async {
+        await pumpHome(tester, reduceMotion: true);
+        // The app's own entrance settles first, so only the route moves.
+        await tester.pumpAndSettle();
+        unawaited(push<void>(tester));
+        await tester.pump();
+
+        expect(leftOf(tester, 'next'), 0);
+        expect(topOf(tester, 'next'), 0);
+        expect(_opacityOf(tester, 'next'), 1);
+        expect(tester.hasRunningAnimations, isFalse);
+
+        navigator().pop();
+        await tester.pump();
+        expect(tester.hasRunningAnimations, isFalse);
+        await tester.pump();
+        expect(find.text('next'), findsNothing);
+        expect(find.text('home'), findsOneWidget);
+      }, variant: variant);
+
+      testWidgets('$name follows a Reduce Motion change after the push', (
+        tester,
+      ) async {
+        await pumpHome(tester);
+        unawaited(push<void>(tester));
+        await tester.pumpAndSettle();
+
+        await pumpHome(tester, reduceMotion: true);
+        navigator().pop();
+        await tester.pump();
+        expect(tester.hasRunningAnimations, isFalse);
+        await tester.pump();
+        expect(find.text('next'), findsNothing);
+      }, variant: variant);
+    }
+
+    testWidgets('the iOS back swipe still follows the finger and pops at '
+        'once on release', (tester) async {
+      await pumpHome(tester, reduceMotion: true);
+      await tester.pumpAndSettle();
+      unawaited(push<void>(tester));
+      await tester.pump();
+
+      final gesture = await tester.startGesture(const Offset(5, 300));
+      await gesture.moveBy(const Offset(500, 0));
+      await tester.pump();
+      expect(navigator().userGestureInProgress, isTrue);
+      expect(leftOf(tester, 'next'), inInclusiveRange(450, 500));
+
+      await gesture.up();
+      await tester.pump();
+      expect(tester.hasRunningAnimations, isFalse);
+      await tester.pump();
+      expect(find.text('next'), findsNothing);
+      expect(navigator().userGestureInProgress, isFalse);
+    }, variant: _ios);
+  });
+
   group('ZamApp default route', () {
     testWidgets('named routes slide on iOS and swipe back', (tester) async {
       await tester.pumpWidget(
@@ -613,6 +680,38 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('next'), findsNothing);
     }, variant: _ios);
+  });
+
+  group('ZamPageRoute platform override', () {
+    for (final (platform, duration) in [
+      (ZamPlatform.ios, const Duration(milliseconds: 500)),
+      (ZamPlatform.android, const Duration(milliseconds: 450)),
+    ]) {
+      testWidgets(
+        'follows a pinned ${platform.name} theme',
+        (tester) async {
+          await tester.pumpWidget(
+            ZamApp(
+              theme: testTheme.copyWith(platform: platform),
+              themeMode: ZamThemeMode.light,
+              navigatorKey: navigatorKey,
+              home: _page('home'),
+            ),
+          );
+          final route = ZamPageRoute<void>(builder: (_) => _page('next'));
+          navigator().push(route);
+          await tester.pumpAndSettle();
+
+          expect(route.transitionDuration, duration);
+          expect(route.barrierColor != null, platform == ZamPlatform.ios);
+        },
+        variant: TargetPlatformVariant.only(
+          platform == ZamPlatform.ios
+              ? TargetPlatform.android
+              : TargetPlatform.iOS,
+        ),
+      );
+    }
   });
 }
 

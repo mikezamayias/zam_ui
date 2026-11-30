@@ -83,8 +83,8 @@ class _ZamTextFieldState extends State<ZamTextField> {
     final shadTheme = ShadTheme.of(context);
     final palette = context.zamPalette;
     final zeroInsets = context.zam.insets.zero;
-    final textStyle = shadTheme.textTheme.muted
-        .copyWith(color: palette.foreground)
+    final textStyle = context.zam.typography
+        .body(context, color: palette.foreground)
         .merge(shadTheme.inputTheme.style)
         .merge(widget.style);
     final placeholderStyle = textStyle
@@ -127,8 +127,10 @@ class _ZamTextFieldState extends State<ZamTextField> {
       scrollPadding: widget.scrollPadding,
       scrollController: widget.scrollController,
       scrollPhysics: widget.scrollPhysics,
-      selectionControls: _zamTextSelectionControls,
-      magnifierConfiguration: _zamMagnifierConfiguration(),
+      selectionControls: _zamSelectionControlsOf(context),
+      magnifierConfiguration: _zamMagnifierConfiguration(
+        _zamPlatformOf(context),
+      ),
       contextMenuBuilder: _zamEditableTextContextMenu,
     );
 
@@ -165,7 +167,7 @@ class _ZamTextFieldState extends State<ZamTextField> {
             },
           );
 
-    final field = Stack(
+    Widget field = Stack(
       alignment: widget.verticalAlignment,
       children: [
         // A tap where the field is taller than its text, such as below a
@@ -183,6 +185,7 @@ class _ZamTextFieldState extends State<ZamTextField> {
     );
 
     final canEdit = widget.enabled && !widget.readOnly;
+    if (widget.framed) field = _frame(context, field, canEdit: canEdit);
     final semanticsMaxLength = widget.maxLength != null && widget.maxLength! > 0
         ? widget.maxLength
         : null;
@@ -210,6 +213,67 @@ class _ZamTextFieldState extends State<ZamTextField> {
             // user moves to the field on the web.
             onFocus: widget.enabled ? _requestKeyboard : null,
             child: child,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // The kit's field box, ZamPlatformMetrics.fieldHeight tall with
+  // ZamPlatformMetrics.fieldPadding.
+  Widget _frame(BuildContext context, Widget field, {required bool canEdit}) {
+    final theme = context.zam;
+    final palette = context.zamPalette;
+    final radius = theme.radius.md;
+    final padding = theme.metrics.fieldPadding;
+
+    return Opacity(
+      opacity: widget.enabled ? 1 : theme.opacities.disabled,
+      // Taps in the padding count as taps inside the field, so they do not
+      // take focus away from it.
+      child: TextFieldTapRegion(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTap: canEdit ? _requestKeyboard : null,
+          child: ListenableBuilder(
+            listenable: _focusNode,
+            child: Padding(padding: padding, child: field),
+            builder: (context, child) => ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: theme.metrics.fieldHeight,
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: radius,
+                  // `mutedControl` reaches 3:1 on the surfaces, so the edge
+                  // identifies the field (WCAG 1.4.11).
+                  border: Border.fromBorderSide(
+                    theme.strokes.border(palette.mutedControl),
+                  ),
+                ),
+                // The ring is drawn over the border instead of widening it.
+                child: DecoratedBox(
+                  position: DecorationPosition.foreground,
+                  decoration: BoxDecoration(
+                    borderRadius: radius,
+                    border: _focusNode.hasFocus
+                        ? Border.fromBorderSide(
+                            BorderSide(
+                              color: palette.ring,
+                              width: theme.strokes.focusRing,
+                            ),
+                          )
+                        : null,
+                  ),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    heightFactor: 1,
+                    child: child,
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),

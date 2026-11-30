@@ -51,10 +51,6 @@ class WellnessPreset implements ZamPreset {
   @override
   ZamThemeData get light => ZamThemeData(
     colors: ZamColorTokens.fromSeed(primary: const Color(0xFF5FA88E)),
-    typography: const ZamTypographyTokens(
-      fontFamily: 'DM Sans',
-      monoFontFamily: 'JetBrains Mono',
-    ),
     icons: exampleIcons,
   );
 
@@ -73,10 +69,6 @@ class FitnessPreset implements ZamPreset {
   @override
   ZamThemeData get light => ZamThemeData(
     colors: ZamColorTokens.fromSeed(primary: const Color(0xFFE07A3F)),
-    typography: const ZamTypographyTokens(
-      fontFamily: 'Inter',
-      monoFontFamily: 'JetBrains Mono',
-    ),
     icons: exampleIcons,
   );
 

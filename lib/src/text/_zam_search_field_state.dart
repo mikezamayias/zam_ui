@@ -69,6 +69,10 @@ class _ZamSearchFieldState extends State<ZamSearchField> {
       onSubmitted: widget.onSubmitted,
     );
 
+    final geometry = _zamSearchGeometry(theme);
+    final minTapTarget = theme.metrics.minTapTarget;
+    final radius = geometry.radius;
+
     return Opacity(
       opacity: widget.enabled ? 1 : theme.opacities.disabled,
       // Taps on the clear button and the padding count as taps inside the
@@ -79,69 +83,88 @@ class _ZamSearchFieldState extends State<ZamSearchField> {
           child: field,
           builder: (context, field) {
             final showClear = widget.enabled && controller.text.isNotEmpty;
+            final box = ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: theme.metrics.searchFieldHeight,
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: palette.card,
+                  borderRadius: radius,
+                  // `mutedControl` keeps a 3:1 boundary (WCAG 1.4.11).
+                  border: Border.fromBorderSide(
+                    theme.strokes.border(palette.mutedControl),
+                  ),
+                ),
+                // The ring is drawn over the border instead of widening
+                // it, so the content keeps its place when focus changes.
+                child: DecoratedBox(
+                  position: DecorationPosition.foreground,
+                  decoration: BoxDecoration(
+                    borderRadius: radius,
+                    border: focusNode.hasFocus
+                        ? Border.fromBorderSide(
+                            BorderSide(
+                              color: palette.ring,
+                              width: theme.strokes.focusRing,
+                            ),
+                          )
+                        : null,
+                  ),
+                  child: Row(
+                    children: [
+                      SizedBox(width: geometry.start),
+                      if (searchIcon != null) ...[
+                        ExcludeSemantics(
+                          child: Icon(
+                            searchIcon,
+                            size: geometry.iconSize,
+                            color: palette.mutedForeground,
+                          ),
+                        ),
+                        SizedBox(width: geometry.gap),
+                      ],
+                      Expanded(
+                        child: Padding(
+                          padding: theme.insets.symmetric(
+                            vertical: theme.spacing.xs,
+                          ),
+                          child: field,
+                        ),
+                      ),
+                      // The clear button is laid over this room, so it
+                      // keeps a full tap target in a shorter box.
+                      SizedBox(width: showClear ? minTapTarget : geometry.end),
+                    ],
+                  ),
+                ),
+              ),
+            );
+
             return GestureDetector(
               behavior: HitTestBehavior.opaque,
               excludeFromSemantics: true,
               onTap: widget.enabled ? focusNode.requestFocus : null,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: theme.sizes.minTapTarget,
-                ),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: palette.card,
-                    borderRadius: theme.radius.md,
-                    border: Border.fromBorderSide(
-                      theme.strokes.border(palette.border),
-                    ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  // The hit area is at least the minimum tap target tall,
+                  // with the box centred in it.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: minTapTarget),
+                    child: Center(heightFactor: 1, child: box),
                   ),
-                  // The ring is drawn over the border instead of widening
-                  // it, so the content keeps its place when focus changes.
-                  child: DecoratedBox(
-                    position: DecorationPosition.foreground,
-                    decoration: BoxDecoration(
-                      borderRadius: theme.radius.md,
-                      border: focusNode.hasFocus
-                          ? Border.fromBorderSide(
-                              BorderSide(
-                                color: palette.ring,
-                                width: theme.strokes.focusRing,
-                              ),
-                            )
-                          : null,
+                  if (showClear)
+                    PositionedDirectional(
+                      top: 0,
+                      bottom: 0,
+                      end: 0,
+                      child: _ZamSearchClearButton(
+                        semanticsLabel: widget.clearSemanticsLabel,
+                        onPressed: _clear,
+                      ),
                     ),
-                    child: Row(
-                      children: [
-                        SizedBox(width: theme.spacing(3)),
-                        if (searchIcon != null) ...[
-                          ExcludeSemantics(
-                            child: Icon(
-                              searchIcon,
-                              size: theme.sizes.iconMd,
-                              color: palette.mutedForeground,
-                            ),
-                          ),
-                          SizedBox(width: theme.spacing.sm),
-                        ],
-                        Expanded(
-                          child: Padding(
-                            padding: theme.insets.symmetric(
-                              vertical: theme.spacing.sm,
-                            ),
-                            child: field,
-                          ),
-                        ),
-                        if (showClear)
-                          _ZamSearchClearButton(
-                            semanticsLabel: widget.clearSemanticsLabel,
-                            onPressed: _clear,
-                          )
-                        else
-                          SizedBox(width: theme.spacing(3)),
-                      ],
-                    ),
-                  ),
-                ),
+                ],
               ),
             );
           },
@@ -150,6 +173,33 @@ class _ZamSearchFieldState extends State<ZamSearchField> {
     );
   }
 }
+
+// The search box per platform. Sources, in the Flutter 3.50 SDK at
+// packages/flutter/lib/src: the height is ZamPlatformMetrics.
+// searchFieldHeight.
+// * iOS: cupertino/search_field.dart, a 9 radius (the kit's 10 step),
+//   prefixInsets start 6 and padding 5.5 around the icon. The kit uses 8 and
+//   6 on its spacing grid, and its 18 icon.
+// * Android: material/search_anchor.dart SearchBar, the full stadium shape,
+//   a 24 leading icon at a 16 inset and 16 before the text.
+// Only the search field uses them, so they stay here.
+({BorderRadius radius, double start, double gap, double end, double iconSize})
+_zamSearchGeometry(ZamThemeData theme) => switch (theme.platform) {
+  ZamPlatform.ios => (
+    radius: theme.radius.circular(theme.radius.ten),
+    start: theme.spacing.sm,
+    gap: theme.spacing(1.5),
+    end: theme.spacing.sm,
+    iconSize: theme.sizes.iconMd,
+  ),
+  ZamPlatform.android => (
+    radius: theme.radius.pill,
+    start: theme.spacing.md,
+    gap: theme.spacing.md,
+    end: theme.spacing.md,
+    iconSize: theme.sizes.iconXl,
+  ),
+};
 
 class _ZamSearchClearButton extends StatelessWidget {
   const _ZamSearchClearButton({
@@ -178,7 +228,7 @@ class _ZamSearchClearButton extends StatelessWidget {
         onTap: onPressed,
         radius: theme.radius.pill,
         child: SizedBox.square(
-          dimension: theme.sizes.minTapTarget,
+          dimension: theme.metrics.minTapTarget,
           child: Center(
             child: icon != null
                 ? Icon(icon, size: size, color: color)

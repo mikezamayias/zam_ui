@@ -2,16 +2,22 @@ part of '../shell.dart';
 
 /// A full-screen page route with the platform's page transition.
 ///
-/// With [ZamPageTransition.platform], the default:
+/// With [ZamPageTransition.platform], the default, the route follows the
+/// `platform` of the [ZamTheme] above its navigator, or
+/// [ZamPlatform.current] without one:
 ///
-/// * On iOS and macOS the page slides in from the trailing edge over 500 ms
+/// * Under the iOS rules the page slides in from the trailing edge over 500 ms
 ///   and the page below shifts by a third. A drag that starts in the leading
 ///   20 logical pixels pops the route interactively. The gesture is off for
 ///   the first route, for a [fullscreenDialog], when a [PopScope] blocks the
 ///   pop, and while another transition or gesture runs. It mirrors in
 ///   right-to-left layouts.
-/// * On every other platform the page fades in while it slides in a short
+/// * Under the Android rules the page fades in while it slides in a short
 ///   distance, over 450 ms, and the system back button pops it.
+///
+/// When the platform asks to reduce motion ([MediaQueryData.disableAnimations]
+/// above the navigator), pages appear and leave at once on both, and a
+/// released iOS back swipe settles at once.
 ///
 /// [transition] forces one of these on every platform, or turns the
 /// animation off. `ZamApp` builds this route for its pages unless it is given
@@ -35,26 +41,57 @@ class ZamPageRoute<T> extends PageRoute<T> {
   /// How the page enters and leaves the screen.
   final ZamPageTransition transition;
 
-  // The transition this route runs on the current platform.
+  // The transition this route runs under the platform rules. The theme is
+  // read without a dependency, because routes resolve outside a build.
   ZamPageTransition get _resolved => switch (transition) {
-    ZamPageTransition.platform => switch (defaultTargetPlatform) {
-      TargetPlatform.iOS || TargetPlatform.macOS => ZamPageTransition.slide,
-      TargetPlatform.android ||
-      TargetPlatform.fuchsia ||
-      TargetPlatform.linux ||
-      TargetPlatform.windows => ZamPageTransition.fade,
+    ZamPageTransition.platform => switch (navigator?.context
+            .getInheritedWidgetOfExactType<ZamTheme>()
+            ?.data
+            .platform ??
+        ZamPlatform.current) {
+      ZamPlatform.ios => ZamPageTransition.slide,
+      ZamPlatform.android => ZamPageTransition.fade,
     },
     ZamPageTransition.slide ||
     ZamPageTransition.fade ||
     ZamPageTransition.none => transition,
   };
 
+  // Whether the platform asks to reduce motion, read from the MediaQuery
+  // above the navigator without a dependency, as [_resolved] reads the theme.
+  bool get _reduceMotion =>
+      navigator?.context
+          .getInheritedWidgetOfExactType<MediaQuery>()
+          ?.data
+          .disableAnimations ??
+      false;
+
+  /// The platform's page transition time, or zero when the platform asks to
+  /// reduce motion, so the page appears and leaves at once.
   @override
-  Duration get transitionDuration => switch (_resolved) {
-    ZamPageTransition.slide => ZamDurationToken.long2.duration,
-    ZamPageTransition.fade => ZamDurationToken.long1.duration,
-    ZamPageTransition.platform || ZamPageTransition.none => Duration.zero,
-  };
+  Duration get transitionDuration => _reduceMotion
+      ? Duration.zero
+      : switch (_resolved) {
+          ZamPageTransition.slide =>
+            ZamPlatformMetrics.ios.pageTransitionDuration,
+          ZamPageTransition.fade =>
+            ZamPlatformMetrics.android.pageTransitionDuration,
+          ZamPageTransition.platform || ZamPageTransition.none => Duration.zero,
+        };
+
+  // The controller takes its durations when the route is created, so they
+  // are refreshed on push and pop to follow a Reduce Motion change since.
+  @override
+  TickerFuture didPush() {
+    controller?.duration = transitionDuration;
+    return super.didPush();
+  }
+
+  @override
+  bool didPop(T? result) {
+    controller?.reverseDuration = reverseTransitionDuration;
+    return super.didPop(result);
+  }
 
   /// While the iOS transition runs, the page below dims slightly, as it does
   /// under a `CupertinoPageRoute`.
@@ -132,6 +169,11 @@ class ZamPageRoute<T> extends PageRoute<T> {
       controller: controller!,
       getIsActive: () => isActive,
       getIsCurrent: () => isCurrent,
+      // After release the page settles at once under Reduce Motion. The
+      // drag itself still follows the finger.
+      settleDuration: _reduceMotion
+          ? Duration.zero
+          : ZamDurationToken.medium3.duration,
     );
   }
 

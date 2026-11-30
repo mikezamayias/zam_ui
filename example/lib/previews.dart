@@ -179,6 +179,34 @@ Widget listTileDividerPreview() => _themed(
   ),
 );
 
+@Preview(name: 'List Group', group: 'Data')
+Widget listGroupPreview() => _themed(
+  Padding(
+    padding: wellnessPreset.light.insets.card,
+    child: ZamListGroup(
+      children: [
+        ZamListTile(
+          title: 'Privacy',
+          leading: const Icon(successIcon),
+          semanticLabel: 'Privacy',
+          onTap: () {},
+        ),
+        const ZamListTile(
+          title: 'Language',
+          leading: Icon(infoIcon),
+          trailing: Text('English'),
+        ),
+        ZamListTile(
+          title: 'Notifications',
+          subtitle: 'Push and email alerts',
+          semanticLabel: 'Notifications',
+          onTap: () {},
+        ),
+      ],
+    ),
+  ),
+);
+
 // -- Search --
 
 @Preview(name: 'Search Field', group: 'Inputs')
@@ -202,7 +230,7 @@ Widget formFieldPreview() => _themed(
     child: const ZamFormField(
       label: 'Email',
       description: 'We will never share your email.',
-      child: ZamTextField(),
+      child: ZamTextField(framed: true),
     ),
   ),
 );
@@ -214,7 +242,7 @@ Widget formFieldRequiredPreview() => _themed(
     child: const ZamFormField(
       label: 'Password',
       isRequired: true,
-      child: ZamTextField(),
+      child: ZamTextField(framed: true),
     ),
   ),
 );
@@ -227,7 +255,7 @@ Widget formFieldErrorPreview() => _themed(
       label: 'Email',
       isRequired: true,
       error: 'Please enter a valid email address.',
-      child: ZamTextField(),
+      child: ZamTextField(framed: true),
     ),
   ),
 );

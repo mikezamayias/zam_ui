@@ -7,8 +7,15 @@
 A token and theme layer over shad, plus the components Zam apps share.
 
 `zam_ui` provides configurable design tokens, shad theme generation, and
-small reusable UI primitives. Apps own their fonts, icon package, routing, state
+small reusable UI primitives. `zam_ui` ships its font, Open Runde. Apps own their icon package, routing, state
 management, and brand presets.
+
+## Platform rules in 0.5.0
+
+`zam_ui` keeps its own look on iOS and Android: palette, surfaces, radii, shadows, icons and the Open Runde font.
+Each component takes the platform's spacing, sizes, structure and behavior, Apple's Human Interface Guidelines on iOS and macOS and Material Design 3 everywhere else.
+`ZamThemeData.platform` picks the rules, and `ZamThemeData(platform: ZamPlatform.ios)` pins them for tests and goldens.
+[docs/PLATFORM.md](docs/PLATFORM.md) lists every value, its source and each component's behavior per platform.
 
 ## Direction in 0.4.0
 
@@ -18,19 +25,7 @@ Every widget an app needs from the kit has a `zam_ui` name and a signature that 
 
 `zam_ui` does not set up Material any more.
 `package:zam_ui/zam_ui.dart` imports no Material and no Cupertino library, and `ZamApp` no longer inserts a Material theme.
-An app that still renders Material widgets wraps them in `ZamMaterial` from `package:zam_ui/material.dart`:
-
-```dart
-import 'package:zam_ui/material.dart';
-
-ZamApp(
-  builder: (context, child) => ZamMaterial(child: child!),
-  home: const HomePage(),
-);
-```
-
-`ZamMaterial` is deprecated and temporary.
-It exists so an app can move off Material one screen at a time, and it is removed in 0.5.0.
+The temporary `ZamMaterial` bridge from `package:zam_ui/material.dart` is removed in 0.5.0.
 
 ## Architecture
 
@@ -85,7 +80,7 @@ dependencies:
   zam_ui:
     git:
       url: https://github.com/mikezamayias/zam_ui.git
-      ref: v0.4.4
+      ref: v0.5.0
 ```
 
 `zam_ui` is not on pub.dev. Install it from git with a version tag.
@@ -96,10 +91,6 @@ dependencies:
 ```dart
 final ui = ZamThemeData(
   colors: ZamColorTokens.fromSeed(primary: brandColor),
-  typography: const ZamTypographyTokens(
-    fontFamily: 'Inter',
-    monoFontFamily: 'JetBrains Mono',
-  ),
   icons: ZamIconSet(
     info: MyIcons.info,
     success: MyIcons.check,
@@ -119,7 +110,7 @@ ZamApp.router(
 
 `ZamApp` scopes the light or dark `ZamThemeData` for the active brightness.
 `themeMode` takes a `ZamThemeMode` (`system`, `light` or `dark`).
-It does not set up Material, so wrap Material widgets in `ZamMaterial` as described above.
+It does not set up Material.
 By default it navigates with `ZamPageRoute` and scrolls with `ZamScrollBehavior`.
 Pass `pageRouteBuilder` or `scrollBehavior` to change either.
 
@@ -130,25 +121,37 @@ All of these come from `package:zam_ui/zam_ui.dart`.
 | Library | Widgets and functions |
 | --- | --- |
 | Shell | `ZamScaffold`, `ZamPageRoute`, `ZamPageTransition`, `ZamScrollBehavior`, `ZamScrollbar` |
+| Navigation and layout | `ZamNavigationBar`, `ZamNavigationDestination`, `ZamScreen`, `ZamScreenHeader`, `ZamSectionHeader`, `ZamSurface`, `ZamEmptyState`, `ZamStatTile`, `ZamSkeleton` |
+| Lists | `ZamListTile`, `ZamListGroup`, `ZamDivider` |
+| Buttons | `ZamButton`, `ZamAsyncButton`, `ZamIconButton`, `ZamFilterPill`, `ZamButtonStyle`, `ZamButtonVariant`, `ZamButtonSize` |
 | Text | `ZamTextField`, `ZamSearchField`, `ZamTextSelectionControls`, `ZamSelectionArea` |
-| Overlays | `showZamDialog`, `ZamDialogSurface`, `showZamSheet`, `ZamSheetSide`, `ZamToast` (`show`, `showCustom`, `hide`), `ZamToaster`, `ZamTooltip` |
-| Controls | `ZamPressable`, `ZamSpinner`, `ZamProgress`, `ZamCheckbox`, `ZamSelect`, `ZamSelectOption`, `ZamReorderableList`, `ZamReorderLabels` |
+| Overlays | `showZamDialog`, `ZamDialog`, `ZamDialogAction`, `ZamDialogSurface`, `showZamSheet`, `ZamSheetSide`, `ZamToast` (`show`, `showCustom`, `hide`), `ZamToaster`, `ZamTooltip` |
+| Controls | `ZamPressable`, `ZamTapTarget`, `ZamSpinner`, `ZamProgress`, `ZamCheckbox`, `ZamSwitch`, `ZamSelect`, `ZamSelectOption`, `ZamFormField`, `ZamReorderableList`, `ZamReorderLabels` |
+| Platform | `ZamPlatform`, `ZamPlatformMetrics`, `ZamThemeData.platform`, `ZamThemeData.metrics`, `context.zam.platform`, `context.zam.metrics` |
 | Palette and roles | `ZamPalette`, `context.zamPalette`, `ZamThemeData.palette`, `ZamThemeData.oled`, the optional roles of `ZamSurfaceColors`, `ZamTypographyTokens.fontFamilyFallback` |
 
 - **Shell**: `ZamScaffold` fills its box, places an optional bottom bar and handles the keyboard inset.
-  `ZamPageRoute` slides in on iOS and macOS with an edge swipe back, and fades in elsewhere.
-- **Text**: `ZamTextField` is unstyled, so the app draws the box around it.
+  On Android the bar sits below the body. On iOS it floats over the body, and the body's bottom padding becomes the bar's height, so a `ListView` scrolls under the bar and ends clear of it.
+  `ZamPageRoute` slides in under the iOS rules with an edge swipe back, and fades in under the Android rules.
+- **Navigation and lists**: `ZamNavigationBar` is a floating capsule on iOS and a Material 3 bar with a pill indicator on Android. Put it in `ZamScaffold.bottomBar`.
+  `ZamListGroup` puts `ZamListTile`s on one rounded surface, inset grouped on iOS. `ZamSectionHeader` is the small muted header above such a group, not a card or dialog title.
+- **Text**: `ZamTextField` is unstyled, so the app draws the box around it, or passes `framed: true` for the kit's field box.
   It keeps selection handles, a magnifier and the platform edit menu on touch devices.
   `ZamSearchField` is the styled search box on top of it, with a leading search icon, a clear button and a focus ring.
   It takes its icons from the optional `search` and `clear` roles of `ZamIconSet`, and draws a plain cross when `clear` is null.
 - **Overlays**: `showZamDialog` fades in without blur by default, and `showZamSheet` builds the sheet frame itself, so the builder returns content only.
+  `ZamDialog` with `ZamDialogAction`s is an iOS alert or a Material 3 dialog.
+  A toast enters at the top on iOS and at the bottom on Android, where it stays above a `ZamScaffold` bottom bar.
   `ZamToast.showCustom` shows any widget without the kit's padding, border or background.
   `ZamToaster` restores the toaster for a subtree that replaces the `ZamApp` builder child.
-- **Controls**: `ZamReorderableList` takes its screen reader wording from `ZamReorderLabels`, because it relies on no localization delegate.
+- **Controls**: `ZamSwitch` is an iOS switch on iOS and a Material 3 switch on Android, in zam_ui colors.
+  `ZamTapTarget` keeps the platform's minimum tap target around a smaller control without changing its drawn size.
+  `ZamReorderableList` takes its screen reader wording from `ZamReorderLabels`, because it relies on no localization delegate.
   `ZamPressable` has no semantics label or role, so callers add their own.
   `ZamSelect` picks one `ZamSelectOption` from a list that opens below the field, and its `value` stays the source of truth.
 - **Palette and roles**: `ZamPalette` resolves every role to a non-null color for one brightness.
-  The optional `ZamSurfaceColors` roles resolve to the values `ZamApp` computed in 0.3.0 when left null, so an app that sets none sees no change.
+  `primaryText` reaches 4.5:1 on the background and the card by default, and fields, select triggers, search fields and filter pills edge in `mutedControl`, which reaches 3:1.
+  The optional `ZamSurfaceColors` roles resolve to the values `ZamApp` computed in 0.3.0 when left null, except `primaryText`, which 0.5.0 derives to reach 4.5:1.
 
 ### Icons, dates and animations
 
@@ -165,31 +168,11 @@ Such an app adds `shad: ">=1.0.2 <1.1.0"` to its own `pubspec.yaml`.
 
 ### Fonts
 
-`zam_ui` only consumes font family names through `ZamTypographyTokens`. Each
-app is responsible for loading or registering those fonts before using them,
-usually in the app's own `pubspec.yaml`:
-
-```yaml
-flutter:
-  fonts:
-    - family: Inter
-      fonts:
-        - asset: assets/fonts/Inter-Regular.ttf
-        - asset: assets/fonts/Inter-SemiBold.ttf
-          weight: 600
-    - family: JetBrains Mono
-      fonts:
-        - asset: assets/fonts/JetBrainsMono-Regular.ttf
-```
-
-Then reference the family names from the app preset:
-
-```dart
-typography: const ZamTypographyTokens(
-  fontFamily: 'Inter',
-  monoFontFamily: 'JetBrains Mono',
-),
-```
+`zam_ui` declares Open Runde in its own `pubspec.yaml`, in Regular (400) and SemiBold (600), and every type role uses it.
+Apps declare no font.
+Open Runde is licensed under the SIL Open Font License 1.1, in `assets/fonts/open_runde/OFL.txt`.
+The build adds that license to every app's NOTICES, so the app's license page lists it as "Open Runde".
+The type scale and the platform rules are in [docs/PLATFORM.md](docs/PLATFORM.md).
 
 ### Brand Presets
 
@@ -206,10 +189,6 @@ class MyAppPreset implements ZamPreset {
   @override
   ZamThemeData get light => ZamThemeData(
     colors: ZamColorTokens.fromSeed(primary: brandColor),
-    typography: const ZamTypographyTokens(
-      fontFamily: 'Inter',
-      monoFontFamily: 'JetBrains Mono',
-    ),
     icons: myIcons,
   );
 
@@ -274,13 +253,70 @@ final gold = context.zamExtension<BrandTokens>()?.gold;
 `ZamThemeData.extension<T>()` and `context.zamExtension<T>()` return null when the theme has no extension of that type.
 Override `==` and `hashCode` so a theme with equal tokens counts as unchanged.
 
+## Upgrading from 0.4
+
+Breaking changes:
+
+- `ZamTypographyTokens` takes only `fontFamily` and `fontFamilyFallback`, and `fontFamily` defaults to Open Runde.
+  The size, line-height and weight parameters and `monoFontFamily` are removed, because the platform sets the type scale.
+- `ZamTypographyTokens.regular` and `ZamTypographyTokens.semibold` are now static constants, and `medium`, `bold`, `extraBold` and `light` are removed.
+  Use `regular` (400) or `semibold` (600), the only two weights the kit draws.
+- The roles `display`, `screenTitle`, `emptyTitle`, `bodyLarge`, `bodySmall`, `monoCaption` and `monoCaps` are removed.
+  Replace `display` and `screenTitle` with `largeTitle`, `emptyTitle` with `title`, `bodyLarge` with `body` and `bodySmall` with `subhead`.
+  Replace `monoCaption` and `monoCaps` with `caption`, and set a monospace family on the style yourself where you need one.
+- `title()` now returns the larger role, 22 on iOS and 24 on Android, that `emptyTitle` was.
+  Replace a 0.4 `title()` call with `headline()`.
+- The remaining roles change size per platform, and `label` and `caption` grow: [docs/PLATFORM.md](docs/PLATFORM.md#type-scale) lists every size.
+- `zam_ui` bundles Open Runde, so apps remove their own font declarations and the `fontFamily` they passed to `ZamTypographyTokens`.
+  An app that keeps its own font passes `ZamTypographyTokens(fontFamily: ...)`, and still gets the platform sizes and the two weights.
+- `ZamThemeData.typography` is optional, and the `typography` getter now returns the tokens bound to the theme's platform.
+  `ZamThemeData` adds `platform`, `platformOverride` and `metrics`, and `copyWith` takes `platform`.
+- Every component follows `ZamThemeData.platform`, which is `ZamPlatform.current` unless pinned, so the same code lays out differently on iOS and Android.
+  Pin `ZamThemeData(platform: ZamPlatform.ios)` in tests and goldens that compare sizes.
+- `ZamScreenHeader.padding` defaults to none instead of `insets.screenHeader`, because the header keeps the platform's edge insets itself.
+  The header is now a 44 iOS top bar with a large title below it, or a 64 Material 3 top app bar with the title in it, and `compact` only applies under the iOS rules.
+- `ZamSectionHeader` is now a small muted header above a grouped list, in `footnote` on iOS and `label` on Android.
+  For a card, dialog or sheet title, use `Text` in the `headline` or `title` role instead.
+- `ZamCheckbox`, `ZamButton`, `ZamIconButton` and `ZamFilterPill` take a hit area of at least `metrics.minTapTarget` (44 on iOS, 48 on Android) in layout.
+  A row that sized its own tap area around a checkbox grows, so remove the extra padding.
+- `ZamButton` heights follow the platform: small 28, medium 44 and large 50 on iOS, and 32, 40 and 56 on Android.
+- `ZamIconButton.size` is the drawn button's width and height, and the hit area stays at least the minimum tap target.
+  Its default is 44 on iOS and 40 on Android, where it was the 44 tap target on every platform.
+- `ZamToast.show` and `ZamToast.showCustom` default `alignment` to `metrics.toastAlignment`, the top on iOS and the bottom on Android, instead of the bottom on every platform.
+  Pass `alignment` to keep one position.
+- `ZamDialog` is an iOS alert or a Material 3 dialog, and its actions should be `ZamDialogAction`s.
+  A plain `ZamButton` in `actions` still works but does not take the platform's action form.
+  List the cancel action first.
+  `ZamDialogSurface.minWidth` is removed, so read `metrics.dialogMinWidth`, and the surface is a fixed 270 wide on iOS.
+- The deprecated aliases are removed.
+  The numeric `ZamSpacingTokens` getters such as `spacing.sixteen` become `spacing(n)` or a named step such as `spacing.md`.
+  `ZamButtonSize.sm`, `regular` and `lg` become `small`, `medium` and `large`.
+- `ZamTextField` draws nothing by default as before, and `framed: true` draws the kit's field box.
+  Its text uses the `body` role, 17 on iOS and 16 on Android.
+- `palette.primaryText` defaults to the primary color with its lightness moved just far enough to reach 4.5:1 on the background and the card, instead of the raw primary.
+  Set `ZamSurfaceColors.primaryText` to keep an exact color.
+- Framed text fields, `ZamSelect`, `ZamSearchField` and `ZamFilterPill` edge in `palette.mutedControl` instead of `palette.border`.
+- `ZamMaterial` and `package:zam_ui/material.dart` are removed.
+  An app that still uses Material widgets wraps them in its own `Material` and `Theme`.
+- `ZamPressable` draws the platform's press feedback: the content dims to 0.4 on iOS, and a state layer covers it on Android.
+  Every kit component that reacts to a press uses it.
+- `ZamScaffold` floats `bottomBar` over the body under the iOS rules, and the body's `MediaQuery` bottom padding becomes the bar's height.
+  A body that placed content at the very bottom now sits under the bar, so pad it by `MediaQuery.paddingOf(context).bottom`.
+- `ZamScreen(scrollable: true)` pads its end by the bottom safe area.
+- `ZamListTile` shows a chevron under the iOS rules on a row with `onTap` and no `trailing`, and its row heights and padding follow the platform.
+- `ZamDivider` defaults to one physical pixel on iOS.
+- `ZamPageRoute`, `ZamScrollBehavior` and the selection controls of `ZamTextField` and `ZamSelectionArea` follow the theme's platform instead of `defaultTargetPlatform`.
+  When the platform asks to reduce motion, pages and sheets appear and leave at once.
+- `ZamApp` sets the system bar style for the active brightness: transparent bars, with dark icons on a light theme and light icons on a dark one.
+  It overrides a style an app set with `SystemChrome.setSystemUIOverlayStyle`, so wrap a screen in an `AnnotatedRegion<SystemUiOverlayStyle>` to change it.
+
 ## Upgrading from 0.3.0
 
 Breaking changes:
 
 - Requires Flutter 3.50.0 and Dart 3.14.0.
 - `ZamApp` no longer sets up Material and no longer uses `MaterialPageRoute`.
-  Wrap Material widgets in `ZamMaterial`, as in [Direction in 0.4.0](#direction-in-040).
+  `ZamMaterial` bridged Material widgets until its removal in 0.5.0.
 - `ZamApp.themeMode` takes a `ZamThemeMode` instead of Material's `ThemeMode`.
 - `ZamApp` sets a root `DefaultTextStyle` from the theme, so an unstyled `Text` now uses the theme font and its fallback instead of the platform font.
 - `ZamApp` scrolls with `ZamScrollBehavior` by default, which draws a `ZamScrollbar` on every platform except Android and Fuchsia.
@@ -292,7 +328,7 @@ Breaking changes:
   `showZamSheet` loses `shape`, `animateIn`, `animateOut` and `anchorPoint`, takes a `ZamSheetSide`, and builds the sheet frame itself.
   Both default `barrierLabel` to shad's localized "Dismiss".
 
-Each optional palette role resolves to its 0.3.0 value when left alone.
+Each optional palette role resolves to its 0.3.0 value when left alone, except `primaryText` from 0.5.0.
 
 ## Continuous integration
 

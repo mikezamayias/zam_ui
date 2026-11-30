@@ -3,10 +3,17 @@ part of '../text.dart';
 /// A styled search input built on [ZamTextField].
 ///
 /// It draws a box in the theme's card color with a hairline border in the
-/// palette's `border` role and the theme's medium radius. While the field
-/// has focus, a ring in the palette's `ring` role and the `focusRing` stroke
-/// width is drawn over the border, so the text does not move. The box is at
-/// least the kit's minimum tap target tall.
+/// palette's `mutedControl` role, which keeps a 3:1 boundary on the
+/// surfaces. While the field has focus, a ring in the
+/// palette's `ring` role and the `focusRing` stroke width is drawn over the
+/// border, so the text does not move. The box follows the theme's platform:
+///
+/// * iOS: 36 tall with a 10 radius, as a `UISearchTextField`.
+/// * Android: 56 tall with the full stadium shape and a 24 leading icon, as
+///   an M3 search bar.
+///
+/// The hit area is at least the platform's minimum tap target tall, and the
+/// box grows with large text.
 ///
 /// A search icon from [ZamIconSet.search] leads the field, and none shows
 /// when the role is null. While there is text, a clear button trails it.

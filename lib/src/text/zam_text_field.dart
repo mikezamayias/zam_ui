@@ -3,12 +3,16 @@ part of '../text.dart';
 // Flutter's default space around a field that scrolls into view.
 const double _kScrollPadding = 20;
 
-/// An unstyled text input with platform selection handles, a magnifier and
-/// an edit menu.
+/// A text input with platform selection handles, a magnifier and an edit
+/// menu.
 ///
-/// It draws no border, fill or padding, and is no taller than one line of
-/// text unless [minLines], [maxLines] or the placeholder ask for more. The
-/// caller draws the box around it.
+/// By default it draws no border, fill or padding, and is no taller than one
+/// line of text unless [minLines], [maxLines] or the placeholder ask for
+/// more. The caller draws the box around it. With [framed] it draws the
+/// kit's field box instead, the same frame as [ZamSelect]'s trigger.
+///
+/// The text uses the `body` role, 17 on iOS and 16 on Android, as the
+/// platforms' own text fields do.
 ///
 /// On touch devices, a long press or a double tap selects a word and shows
 /// [ZamTextSelectionControls] handles in the theme's `primaryControl` color.
@@ -65,6 +69,7 @@ class ZamTextField extends StatefulWidget {
     this.scrollPhysics,
     this.semanticsLabel,
     this.semanticsValidationResult = SemanticsValidationResult.none,
+    this.framed = false,
   });
 
   /// Controls the text and the selection.
@@ -223,6 +228,18 @@ class ZamTextField extends StatefulWidget {
   /// Pass [SemanticsValidationResult.invalid] while an error shows for the
   /// field. The caller still draws and announces the error message.
   final SemanticsValidationResult semanticsValidationResult;
+
+  /// Whether the field draws the kit's field box around the text.
+  ///
+  /// The box is at least [ZamPlatformMetrics.fieldHeight] tall, 44 on iOS
+  /// and 56 on Android, with the text centred in it, and
+  /// [ZamPlatformMetrics.fieldPadding] inside it. It draws a hairline in the
+  /// palette's `mutedControl` role, which keeps a 3:1 boundary on the
+  /// surfaces, on the theme's medium radius, and a ring in
+  /// the `ring` role over it while the field has focus, so the text does not
+  /// move. A tap anywhere in the box focuses the field. A disabled framed
+  /// field draws at the theme's `disabled` opacity.
+  final bool framed;
 
   @override
   State<ZamTextField> createState() => _ZamTextFieldState();

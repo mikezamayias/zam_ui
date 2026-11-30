@@ -3,13 +3,18 @@ part of '../theme.dart';
 /// Top-level app wrapper configuring [ZamTheme] and underlying [ShadApp].
 ///
 /// It builds a widgets-layer app: no Material theme, no Material
-/// localizations and no Material page route. Apps that still use Material
-/// widgets wrap them in `ZamMaterial` from `package:zam_ui/material.dart`.
+/// localizations and no Material page route.
 ///
 /// Below the [ShadApp] it scopes the [ZamThemeData] for the active
 /// brightness and a [DefaultTextStyle] with the theme's font family, font
 /// family fallback and foreground color, so unstyled [Text] uses the app
 /// font rather than the platform font.
+///
+/// It also sets the system bar style for the active brightness: transparent
+/// status and navigation bars, with dark icons on a light theme and light
+/// icons on a dark one. A screen that needs another style wraps itself in
+/// its own `AnnotatedRegion<SystemUiOverlayStyle>`, which wins over the
+/// app's.
 class ZamApp extends StatelessWidget {
   /// Creates a standard [ZamApp] with imperative navigation.
   const ZamApp({
@@ -189,6 +194,25 @@ class ZamApp extends StatelessWidget {
 
   final bool _router;
 
+  // The system bar style for a theme of [brightness].
+  //
+  // Both bars are transparent so the app draws edge to edge. Their icons
+  // are dark on a light theme and light on a dark one, and on iOS the
+  // status bar text follows the same rule.
+  static SystemUiOverlayStyle _systemUiOverlayStyle(Brightness brightness) {
+    final light = brightness == Brightness.light;
+    final icons = light ? Brightness.dark : Brightness.light;
+    return SystemUiOverlayStyle(
+      statusBarColor: ZamColorUtils.transparent,
+      statusBarIconBrightness: icons,
+      // iOS reads the brightness of what lies behind the status bar.
+      statusBarBrightness: brightness,
+      systemNavigationBarColor: ZamColorUtils.transparent,
+      systemNavigationBarDividerColor: ZamColorUtils.transparent,
+      systemNavigationBarIconBrightness: icons,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final effectiveTheme = theme ?? ZamThemeData.fallback();
@@ -204,19 +228,25 @@ class ZamApp extends StatelessWidget {
       final isDark = shadTheme.brightness == Brightness.dark;
       return ZamTheme(
         data: isDark ? effectiveDarkTheme : effectiveTheme,
-        // ShadApp sets only the text color, so without this an unstyled Text
-        // would use the platform font.
-        child: DefaultTextStyle.merge(
-          style: TextStyle(
-            fontFamily: shadTheme.textTheme.family,
-            fontFamilyFallback: shadTheme.textTheme.p.fontFamilyFallback,
-            color: shadTheme.colorScheme.foreground,
-          ),
-          child: Builder(
-            builder: (context) =>
-                builder?.call(context, child) ??
-                child ??
-                const SizedBox.shrink(),
+        // The status and navigation bars draw over the app, edge to edge,
+        // with icons that read on the active brightness. A screen sets its
+        // own with an AnnotatedRegion<SystemUiOverlayStyle> below this one.
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: _systemUiOverlayStyle(shadTheme.brightness),
+          // ShadApp sets only the text color, so without this an unstyled
+          // Text would use the platform font.
+          child: DefaultTextStyle.merge(
+            style: TextStyle(
+              fontFamily: shadTheme.textTheme.family,
+              fontFamilyFallback: shadTheme.textTheme.p.fontFamilyFallback,
+              color: shadTheme.colorScheme.foreground,
+            ),
+            child: Builder(
+              builder: (context) =>
+                  builder?.call(context, child) ??
+                  child ??
+                  const SizedBox.shrink(),
+            ),
           ),
         ),
       );

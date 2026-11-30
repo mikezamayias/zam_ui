@@ -157,9 +157,10 @@ void main() {
           context: host.context,
           builder: (context) => ZamDialogSurface(
             child: GestureDetector(
+              key: _content,
               behavior: HitTestBehavior.opaque,
               onTap: () => Navigator.of(context).pop('done'),
-              child: const SizedBox(key: _content, width: 100, height: 100),
+              child: const SizedBox(width: 100, height: 100),
             ),
           ),
         ).then((value) => result = value),
@@ -382,6 +383,7 @@ void main() {
           context: context,
           builder: (_) => const ZamDialogSurface(
             insetPadding: EdgeInsetsDirectional.only(start: 100, end: 20),
+            constraints: BoxConstraints(maxWidth: 2000),
             child: SizedBox(key: _content, width: 2000, height: 40),
           ),
         ),

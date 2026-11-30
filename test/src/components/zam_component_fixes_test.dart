@@ -155,10 +155,11 @@ void main() {
       expect(line.left, box.left);
     });
 
-    testWidgets('ZamListTile divider indent is on the start side', (
+    testWidgets('ZamListTile divider indent is on the start side on iOS', (
       tester,
     ) async {
       await tester.pumpApp(
+        theme: testTheme.copyWith(platform: ZamPlatform.ios),
         const Directionality(
           textDirection: TextDirection.rtl,
           child: Align(
@@ -272,12 +273,15 @@ void main() {
         addTearDown(mouse.removePointer);
         await mouse.moveTo(tester.getCenter(target));
         await tester.pump();
+        // The feedback fades in.
+        await tester.pump(ZamPlatformMetrics.android.pressDuration);
         final hover = _overlayColor(tester, owner());
         expect(hover, isNotNull);
         expect(hover!.a, greaterThan(0));
 
         await mouse.down(tester.getCenter(target));
         await tester.pump();
+        await tester.pump(ZamPlatformMetrics.android.pressDuration);
         final pressed = _overlayColor(tester, owner());
         expect(pressed!.a, greaterThan(hover.a));
         await mouse.up();
