@@ -21,29 +21,31 @@ const Size _kAndroidLensSize = Size(77.37, 37.9);
 const double _kAndroidLensAboveFocalPoint = 22;
 const double _kAndroidMagnification = 1.25;
 
-// The magnifier for a text drag on a touch platform, iOS or Android, in the
-// lens style of [platform]. Desktop platforms show none.
+// The magnifier for a text drag on iOS and Android, or null elsewhere.
 //
 // The platform is read when the field builds, so a test that overrides
 // `debugDefaultTargetPlatformOverride` gets the matching lens.
-TextMagnifierConfiguration _zamMagnifierConfiguration(ZamPlatform platform) {
-  bool touch() => switch (defaultTargetPlatform) {
-    TargetPlatform.iOS || TargetPlatform.android => true,
-    TargetPlatform.fuchsia ||
-    TargetPlatform.linux ||
-    TargetPlatform.macOS ||
-    TargetPlatform.windows => false,
-  };
-  final iosStyle = platform == ZamPlatform.ios;
+TextMagnifierConfiguration _zamMagnifierConfiguration() {
   return TextMagnifierConfiguration(
-    shouldDisplayHandlesInMagnifier: touch() && iosStyle,
-    magnifierBuilder: (context, controller, magnifierInfo) => touch()
-        ? _ZamTextMagnifier(
+    shouldDisplayHandlesInMagnifier:
+        defaultTargetPlatform == TargetPlatform.iOS,
+    magnifierBuilder: (context, controller, magnifierInfo) =>
+        switch (defaultTargetPlatform) {
+          TargetPlatform.iOS => _ZamTextMagnifier(
             controller: controller,
             magnifierInfo: magnifierInfo,
-            iosStyle: iosStyle,
-          )
-        : null,
+            iosStyle: true,
+          ),
+          TargetPlatform.android => _ZamTextMagnifier(
+            controller: controller,
+            magnifierInfo: magnifierInfo,
+            iosStyle: false,
+          ),
+          TargetPlatform.fuchsia ||
+          TargetPlatform.linux ||
+          TargetPlatform.macOS ||
+          TargetPlatform.windows => null,
+        },
   );
 }
 

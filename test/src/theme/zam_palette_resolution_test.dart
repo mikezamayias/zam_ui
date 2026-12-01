@@ -30,6 +30,9 @@ ShadThemeData _v030ShadThemeData(
     brightness: brightness,
     radius: theme.radius.lg,
     spacing: theme.spacing.toShadSpacing(),
+    // 0.6.0 limits the text theme to two weights on purpose, which the
+    // typography tests cover, and so are the style's text roles. The rest of
+    // this reference is 0.3.0's.
     textTheme: theme.typography.toShadTextTheme(),
     style: theme.typography.toShadStyle(),
     destructiveButtonTheme: ShadButtonTheme(
@@ -204,21 +207,7 @@ void main() {
           expect(palette.input, scheme.input);
           expect(palette.ring, scheme.ring);
           expect(palette.selection, scheme.selection);
-          // 0.5.0 moves the default accent text to 4.5:1 on the background
-          // and the card, and leaves a primary that reaches it unchanged.
-          final surfaces = [scheme.background, scheme.card];
-          if (surfaces.every(
-            (s) => ZamColorUtils.contrastRatio(scheme.primary, s) >= 4.5,
-          )) {
-            expect(palette.primaryText, scheme.primary);
-          } else {
-            for (final surface in surfaces) {
-              expect(
-                ZamColorUtils.contrastRatio(palette.primaryText, surface),
-                greaterThanOrEqualTo(4.5),
-              );
-            }
-          }
+          expect(palette.primaryText, scheme.primary);
           expect(palette.primaryControl, scheme.primary);
           expect(palette.mutedControl, scheme.mutedForeground);
           expect(palette.placeholderText, scheme.mutedForeground);
@@ -377,11 +366,9 @@ void main() {
       expect(dark, isNot(oled));
     });
 
-    test('drives the tinted iOS toast surfaces', () {
-      Color background(ZamThemeData theme, Brightness brightness) => theme
-          .copyWith(platform: ZamPlatform.ios)
-          .toastStyle(brightness, ZamToastVariant.info)
-          .background;
+    test('drives the toast surfaces', () {
+      Color background(ZamThemeData theme, Brightness brightness) =>
+          theme.toastStyle(brightness, ZamToastVariant.info).background;
 
       expect(
         background(oled, Brightness.dark),

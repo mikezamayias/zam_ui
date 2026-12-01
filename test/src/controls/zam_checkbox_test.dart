@@ -20,13 +20,13 @@ void main() {
         Center(child: ZamCheckbox(value: false, onChanged: changes.add)),
       );
 
-      await tester.tap(find.byType(ZamCheckbox));
+      await tester.tap(find.byType(ShadCheckbox));
       expect(changes, [true]);
 
       await tester.pumpApp(
         Center(child: ZamCheckbox(value: true, onChanged: changes.add)),
       );
-      await tester.tap(find.byType(ZamCheckbox));
+      await tester.tap(find.byType(ShadCheckbox));
       expect(changes, [true, false]);
     });
 
@@ -175,19 +175,6 @@ void main() {
       expect(
         shadTheme.checkboxTheme.color,
         testTheme.palette(Brightness.light).primaryControl,
-      );
-    });
-
-    testWidgets('edges an unchecked box in mutedControl for 3:1', (
-      tester,
-    ) async {
-      await tester.pumpApp(
-        Center(child: ZamCheckbox(value: false, onChanged: (_) {})),
-      );
-
-      expect(
-        _edge(_shad(tester)),
-        testTheme.palette(Brightness.light).mutedControl,
       );
     });
 

@@ -17,7 +17,7 @@ void main() {
       );
 
       expect(find.text('Continue'), findsOneWidget);
-      await tester.tap(find.byType(ZamButton));
+      await tester.tap(find.text('Continue'));
       expect(pressed, isTrue);
     });
 
@@ -38,7 +38,7 @@ void main() {
       expect(button.onPressed, isNull);
     });
 
-    testWidgets('sizes buttons from the platform metrics', (tester) async {
+    testWidgets('sizes buttons from their size tokens', (tester) async {
       await tester.pumpApp(
         Column(
           children: [
@@ -51,11 +51,11 @@ void main() {
       double heightOf(ZamButtonSize size) =>
           tester.getSize(find.byType(ShadButton).at(size.index)).height;
 
-      // The test platform follows the Android rules.
-      final metrics = testTheme.metrics;
-      expect(heightOf(ZamButtonSize.small), metrics.compactButtonHeight);
-      expect(heightOf(ZamButtonSize.medium), metrics.buttonHeight);
-      expect(heightOf(ZamButtonSize.large), 56);
+      final sizes = testTheme.sizes;
+      expect(heightOf(ZamButtonSize.small), sizes.buttonSmallHeight);
+      expect(heightOf(ZamButtonSize.medium), sizes.buttonMediumHeight);
+      expect(heightOf(ZamButtonSize.large), sizes.buttonLargeHeight);
+      expect(sizes.buttonSmallHeight, greaterThanOrEqualTo(sizes.minTapTarget));
     });
 
     testWidgets('requires button content', (tester) async {

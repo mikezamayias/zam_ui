@@ -9,34 +9,6 @@ class ZamOklchColor {
     required this.hue,
   });
 
-  // The OKLCH form of an sRGB color, with the matrices of the Oklab
-  // reference (Björn Ottosson, 2020) that _oklabToColor inverts.
-  factory ZamOklchColor._fromColor(Color color) {
-    double linear(double c) => c <= 0.04045
-        ? c / 12.92
-        : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
-    final r = linear(color.r);
-    final g = linear(color.g);
-    final b = linear(color.b);
-
-    final l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b;
-    final m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b;
-    final s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b;
-    final lc = math.pow(l, 1 / 3).toDouble();
-    final mc = math.pow(m, 1 / 3).toDouble();
-    final sc = math.pow(s, 1 / 3).toDouble();
-
-    final okL = 0.2104542553 * lc + 0.7936177850 * mc - 0.0040720468 * sc;
-    final okA = 1.9779984951 * lc - 2.4285922050 * mc + 0.4505937099 * sc;
-    final okB = 0.0259040371 * lc + 0.7827717662 * mc - 0.8086757660 * sc;
-    final hue = (math.atan2(okB, okA) * 180 / math.pi + 360) % 360;
-    return ZamOklchColor(
-      lightness: okL,
-      chroma: math.sqrt(okA * okA + okB * okB),
-      hue: hue,
-    );
-  }
-
   /// Default warm OKLCH color benchmark.
   static const warm = ZamOklchColor(lightness: 0.57, chroma: 0.110, hue: 40);
 
@@ -61,78 +33,6 @@ class ZamOklchColor {
     final a = chroma * math.cos(hRad);
     final b = chroma * math.sin(hRad);
     return _oklabToColor(lightness, a, b);
-  }
-
-  /// Returns [color] with its OKLCH lightness moved just far enough to reach
-  /// [minContrast] on every color in [surfaces], keeping its hue.
-  ///
-  /// [color] comes back unchanged when it already reaches [minContrast]. It
-  /// lightens on a dark first surface and darkens on a light one. Chroma
-  /// drops only where the sRGB gamut has no room for it at the new
-  /// lightness, so the hue stays exact.
-  static Color withContrast(
-    Color color, {
-    required List<Color> surfaces,
-    required double minContrast,
-  }) {
-    bool reaches(Color candidate) => surfaces.every(
-      (surface) =>
-          ZamColorUtils.contrastRatio(candidate, surface) >= minContrast,
-    );
-    if (surfaces.isEmpty || reaches(color)) return color;
-
-    final base = ZamOklchColor._fromColor(color);
-    final lighten = surfaces.first.computeLuminance() < 0.18;
-    final target = lighten ? 1.0 : 0.0;
-    // Contrast grows as the lightness moves away from the surfaces, so the
-    // smallest move that reaches it is found by bisection.
-    var near = base.lightness;
-    var far = target;
-    for (var i = 0; i < 24; i++) {
-      final mid = (near + far) / 2;
-      if (reaches(_inGamut(mid, base.chroma, base.hue))) {
-        far = mid;
-      } else {
-        near = mid;
-      }
-    }
-    return _inGamut(far, base.chroma, base.hue);
-  }
-
-  /// The color at [lightness] and [hue] with the most chroma up to [chroma]
-  /// that sRGB can show.
-  static Color _inGamut(double lightness, double chroma, double hue) {
-    final hRad = hue * math.pi / 180;
-    bool fits(double c) {
-      final (r, g, b) = _oklabToLinear(
-        lightness,
-        c * math.cos(hRad),
-        c * math.sin(hRad),
-      );
-      const e = 1e-6;
-      return r >= -e &&
-          r <= 1 + e &&
-          g >= -e &&
-          g <= 1 + e &&
-          b >= -e &&
-          b <= 1 + e;
-    }
-
-    var c = chroma;
-    if (!fits(c)) {
-      var low = 0.0;
-      var high = chroma;
-      for (var i = 0; i < 16; i++) {
-        final mid = (low + high) / 2;
-        if (fits(mid)) {
-          low = mid;
-        } else {
-          high = mid;
-        }
-      }
-      c = low;
-    }
-    return ZamOklchColor(lightness: lightness, chroma: c, hue: hue).toColor();
   }
 
   /// Interpolates a color along an OKLCH scale based on a normalized [-1, 1] [score].
@@ -176,7 +76,7 @@ class ZamOklchColor {
     return ((a + diff * t) % 360 + 360) % 360;
   }
 
-  static (double, double, double) _oklabToLinear(double l, double a, double b) {
+  static Color _oklabToColor(double l, double a, double b) {
     final lPrime = l + 0.3963377774 * a + 0.2158037573 * b;
     final mPrime = l - 0.1055613458 * a - 0.0638541728 * b;
     final sPrime = l - 0.0894841775 * a - 1.2914855480 * b;
@@ -185,15 +85,9 @@ class ZamOklchColor {
     final m3 = mPrime * mPrime * mPrime;
     final s3 = sPrime * sPrime * sPrime;
 
-    return (
-      4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3,
-      -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3,
-      -0.0041960863 * l3 - 0.7034186147 * m3 + 1.7076147010 * s3,
-    );
-  }
-
-  static Color _oklabToColor(double l, double a, double b) {
-    final (r, g, bl) = _oklabToLinear(l, a, b);
+    final r = 4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3;
+    final g = -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3;
+    final bl = -0.0041960863 * l3 - 0.7034186147 * m3 + 1.7076147010 * s3;
 
     return Color.fromARGB(
       255,

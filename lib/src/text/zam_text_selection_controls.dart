@@ -19,10 +19,8 @@ const double _kIosHandleOverlap = 1.5;
 /// Text selection handles in the platform's shape, drawn in the theme's
 /// `primaryControl` color.
 ///
-/// Under the iOS rules of [ZamPlatform] the handles are a bar with a ball, as
-/// in UIKit. Under the Android rules they are the Android teardrop. These
-/// controls follow [ZamPlatform.current]. [ZamTextField] and
-/// [ZamSelectionArea] use the theme's `platform` instead. The color is
+/// On iOS and macOS the handles are a bar with a ball, as in UIKit. On every
+/// other platform they are the Android teardrop. The color is
 /// [ZamPalette.primaryControl] for the active brightness.
 ///
 /// These controls draw handles only. The edit menu comes from the
@@ -31,14 +29,15 @@ const double _kIosHandleOverlap = 1.5;
 class ZamTextSelectionControls extends TextSelectionControls
     with TextSelectionHandleControls {
   /// Creates the handle controls.
-  ZamTextSelectionControls() : _platform = null;
+  ZamTextSelectionControls();
 
-  ZamTextSelectionControls._(ZamPlatform this._platform);
-
-  // Null follows ZamPlatform.current.
-  final ZamPlatform? _platform;
-
-  bool get _iosStyle => (_platform ?? ZamPlatform.current) == ZamPlatform.ios;
+  static bool get _iosStyle => switch (defaultTargetPlatform) {
+    TargetPlatform.iOS || TargetPlatform.macOS => true,
+    TargetPlatform.android ||
+    TargetPlatform.fuchsia ||
+    TargetPlatform.linux ||
+    TargetPlatform.windows => false,
+  };
 
   @override
   Size getHandleSize(double textLineHeight) {
@@ -144,20 +143,6 @@ Color _zamControlColor(BuildContext context) {
   return theme.palette(brightness).primaryControl;
 }
 
-// One shared instance per platform, since the controls hold no state.
-final ZamTextSelectionControls _zamIosSelectionControls =
-    ZamTextSelectionControls._(ZamPlatform.ios);
-final ZamTextSelectionControls _zamAndroidSelectionControls =
-    ZamTextSelectionControls._(ZamPlatform.android);
-
-// The platform rules for [context]: the theme's, or the current platform's
-// outside a ZamTheme.
-ZamPlatform _zamPlatformOf(BuildContext context) =>
-    ZamTheme.maybeOf(context)?.platform ?? ZamPlatform.current;
-
-// The handle controls for the platform rules of [context].
-ZamTextSelectionControls _zamSelectionControlsOf(BuildContext context) =>
-    switch (_zamPlatformOf(context)) {
-      ZamPlatform.ios => _zamIosSelectionControls,
-      ZamPlatform.android => _zamAndroidSelectionControls,
-    };
+// One shared instance, since the controls hold no state.
+final ZamTextSelectionControls _zamTextSelectionControls =
+    ZamTextSelectionControls();

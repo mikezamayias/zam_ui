@@ -32,47 +32,16 @@ void main() {
       expect(tester.getCenter(find.byKey(_content)), const Offset(400, 300));
     });
 
-    for (final (platform, least, most) in [
-      (ZamPlatform.ios, 270.0, 270.0),
-      (ZamPlatform.android, 280.0, 560.0),
-    ]) {
-      testWidgets('is $least to $most wide on ${platform.name}', (
-        tester,
-      ) async {
-        _useLogicalPixels(tester);
-        final theme = testTheme.copyWith(platform: platform);
-        await tester.pumpApp(
-          const ZamDialogSurface(
-            child: SizedBox(key: _content, width: 40, height: 40),
-          ),
-          theme: theme,
-        );
-        expect(tester.getSize(_clip).width, least);
+    testWidgets('is at least 280 wide', (tester) async {
+      await tester.pumpApp(
+        const ZamDialogSurface(
+          child: SizedBox(key: _content, width: 40, height: 40),
+        ),
+      );
 
-        await tester.pumpApp(
-          const ZamDialogSurface(
-            child: SizedBox(key: _content, width: 2000, height: 40),
-          ),
-          theme: theme,
-        );
-        expect(tester.getSize(_clip).width, most);
-      });
-
-      testWidgets('rounds by the dialog radius on ${platform.name}', (
-        tester,
-      ) async {
-        final theme = testTheme.copyWith(platform: platform);
-        await tester.pumpApp(
-          const ZamDialogSurface(child: SizedBox(width: 300, height: 40)),
-          theme: theme,
-        );
-
-        expect(
-          tester.widget<ClipRRect>(_clip).borderRadius,
-          BorderRadius.circular(theme.metrics.dialogRadius),
-        );
-      });
-    }
+      expect(tester.getSize(_clip).width, ZamDialogSurface.minWidth);
+      expect(ZamDialogSurface.minWidth, 280);
+    });
 
     testWidgets('grows with its child and obeys the maximum width', (
       tester,
@@ -119,10 +88,7 @@ void main() {
           .whereType<BoxDecoration>()
           .firstWhere((decoration) => decoration.border != null);
       expect(border.border!.top.color, palette.border);
-      expect(
-        border.borderRadius,
-        BorderRadius.circular(testTheme.metrics.dialogRadius),
-      );
+      expect(border.borderRadius, testTheme.radius.dialog);
     });
 
     testWidgets('honors color, radius and clip overrides', (tester) async {
@@ -165,7 +131,6 @@ void main() {
       await tester.pumpApp(
         const ZamDialogSurface(
           insetPadding: EdgeInsets.fromLTRB(10, 20, 30, 40),
-          constraints: BoxConstraints(maxWidth: 2000),
           child: SizedBox(key: _content, width: 2000, height: 2000),
         ),
       );
@@ -228,7 +193,6 @@ void main() {
         tester,
         const ZamDialogSurface(
           insetPadding: EdgeInsetsDirectional.only(start: 100, end: 20),
-          constraints: BoxConstraints(maxWidth: 2000),
           child: SizedBox(key: _content, width: 2000, height: 40),
         ),
       );

@@ -14,7 +14,6 @@ class OverlayHost {
   Future<void> pump({
     TextDirection? direction,
     Widget Function(Widget child)? wrap,
-    ZamThemeData? theme,
   }) async {
     Widget page = Builder(
       builder: (ctx) {
@@ -25,13 +24,9 @@ class OverlayHost {
     if (direction != null) {
       page = Directionality(textDirection: direction, child: page);
     }
-    await tester.pumpApp(wrap?.call(page) ?? page, theme: theme);
+    await tester.pumpApp(wrap?.call(page) ?? page);
   }
 }
-
-/// The test theme under the rules of [platform].
-ZamThemeData themeFor(ZamPlatform platform) =>
-    testTheme.copyWith(platform: platform);
 
 /// The ZamApp host with the given text direction wrapped around the whole app.
 Future<void> pumpRtlApp(WidgetTester tester, Widget home) {

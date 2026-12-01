@@ -157,30 +157,4 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
     expect(config.shouldDisplayHandlesInMagnifier, isFalse);
   });
-
-  testWidgets('a field follows a pinned platform over the target platform', (
-    tester,
-  ) async {
-    for (final (platform, iosStyle) in [
-      (ZamPlatform.ios, true),
-      (ZamPlatform.android, false),
-    ]) {
-      await tester.pumpApp(
-        const ZamTextField(),
-        theme: testTheme.copyWith(platform: platform),
-      );
-
-      final editable = tester.widget<EditableText>(find.byType(EditableText));
-      expect(
-        editable.selectionControls!.getHandleSize(20),
-        iosStyle ? const Size(12, 30.5) : const Size.square(22),
-        reason: platform.name,
-      );
-      expect(
-        editable.magnifierConfiguration.shouldDisplayHandlesInMagnifier,
-        iosStyle,
-        reason: platform.name,
-      );
-    }
-  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 }

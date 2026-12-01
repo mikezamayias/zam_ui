@@ -29,38 +29,15 @@ class _ZamPressableState extends State<ZamPressable> {
   @override
   Widget build(BuildContext context) {
     final theme = context.zam;
-    final metrics = theme.metrics;
     final palette = context.zamPalette;
     final interactive = widget._isInteractive;
     final onTap = interactive ? widget.onTap : null;
     final onLongPress = interactive ? widget.onLongPress : null;
-    final pressed = interactive && _pressed;
-    final hovered = interactive && _hovered;
-    final hoverLayer = hovered ? theme.opacities.whisper : 0.0;
-    // The state layer only ever grows while pressed, so iOS keeps the hover.
-    final layer = pressed
-        ? math.max(metrics.pressedLayerOpacity, hoverLayer)
-        : hoverLayer;
-    final duration = MediaQuery.maybeDisableAnimationsOf(context) ?? false
-        ? Duration.zero
-        : pressed
-        ? metrics.pressDuration
-        : metrics.releaseDuration;
-    final radius = widget.radius ?? theme.radius.md;
-    final focusRing = interactive && _focused
-        ? Border.fromBorderSide(
-            BorderSide(color: palette.ring, width: theme.strokes.focusRing),
-          )
-        : null;
-
-    var content = widget.child;
-    if (metrics.pressedContentOpacity < 1) {
-      content = AnimatedOpacity(
-        opacity: pressed ? metrics.pressedContentOpacity : 1,
-        duration: duration,
-        child: content,
-      );
-    }
+    final overlay = interactive && _pressed
+        ? theme.opacities.apply(palette.foreground, theme.opacities.pressed)
+        : interactive && _hovered
+        ? theme.opacities.apply(palette.foreground, theme.opacities.whisper)
+        : theme.colors.transparent;
 
     return FocusableActionDetector(
       enabled: interactive,
@@ -109,19 +86,21 @@ class _ZamPressableState extends State<ZamPressable> {
           onLongPressCancel: onLongPress == null
               ? null
               : () => _set(() => _pressed = false),
-          child: TweenAnimationBuilder<double>(
-            tween: Tween<double>(end: layer),
-            duration: duration,
-            child: content,
-            builder: (context, alpha, child) => DecoratedBox(
-              position: DecorationPosition.foreground,
-              decoration: BoxDecoration(
-                color: theme.opacities.apply(palette.foreground, alpha),
-                borderRadius: radius,
-                border: focusRing,
-              ),
-              child: child,
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              color: overlay,
+              borderRadius: widget.radius ?? theme.radius.md,
+              border: interactive && _focused
+                  ? Border.fromBorderSide(
+                      BorderSide(
+                        color: palette.ring,
+                        width: theme.strokes.focusRing,
+                      ),
+                    )
+                  : null,
             ),
+            child: widget.child,
           ),
         ),
       ),

@@ -4,19 +4,12 @@ part of '../theme.dart';
 ///
 /// Combines color tokens, typography tokens, icons, and layout scale tokens
 /// into a single immutable configuration object.
-///
-/// It also decides which platform's rules the kit follows: [platform] is the
-/// override passed in, or [ZamPlatform.current] without one.
 class ZamThemeData {
   /// Creates a [ZamThemeData] configuration.
-  ///
-  /// [platform] pins the platform rules, for example in tests and goldens.
-  /// When null, they follow [ZamPlatform.current] each time they are read.
   ZamThemeData({
     required this.colors,
+    required this.typography,
     required this.icons,
-    ZamTypographyTokens typography = const ZamTypographyTokens(),
-    ZamPlatform? platform,
     this.spacing = const ZamSpacingTokens(),
     this.radius = const ZamRadiusTokens(),
     this.strokes = const ZamStrokeTokens(),
@@ -26,9 +19,7 @@ class ZamThemeData {
     this.oled = false,
     Iterable<ZamThemeExtension<dynamic>> extensions =
         const <ZamThemeExtension<dynamic>>[],
-  }) : _typography = typography,
-       platformOverride = platform,
-       insets = ZamInsetsTokens(spacing),
+  }) : insets = ZamInsetsTokens(spacing),
        sizes = ZamSizeTokens(spacing),
        extensions = _extensionsByType(extensions),
        assert(
@@ -40,6 +31,7 @@ class ZamThemeData {
   factory ZamThemeData.fallback() {
     return ZamThemeData(
       colors: ZamColorTokens.fromSeed(primary: const Color(0xFF2F55BF)),
+      typography: const ZamTypographyTokens(),
       icons: const ZamIconSet(
         info: IconData(0xe88e, fontFamily: 'MaterialIcons'),
         success: IconData(0xe876, fontFamily: 'MaterialIcons'),
@@ -56,21 +48,8 @@ class ZamThemeData {
   /// Color tokens.
   final ZamColorTokens colors;
 
-  /// Typography tokens, bound to [platform].
-  ZamTypographyTokens get typography => _typography.forPlatform(platform);
-
-  final ZamTypographyTokens _typography;
-
-  /// The platform passed to the constructor, or null to follow
-  /// [ZamPlatform.current].
-  final ZamPlatform? platformOverride;
-
-  /// The platform whose rules the kit follows: [platformOverride], or
-  /// [ZamPlatform.current] without one.
-  ZamPlatform get platform => platformOverride ?? ZamPlatform.current;
-
-  /// The sizes and behavior values of [platform].
-  ZamPlatformMetrics get metrics => ZamPlatformMetrics.of(platform);
+  /// Typography tokens.
+  final ZamTypographyTokens typography;
 
   /// Icon set mapping.
   final ZamIconSet icons;
@@ -199,13 +178,7 @@ class ZamThemeData {
       input: tone.input,
       ring: tone.ring ?? primary,
       selection: tone.selection ?? primary.withValues(alpha: opacities.faint),
-      primaryText:
-          tone.primaryText ??
-          ZamOklchColor.withContrast(
-            primary,
-            surfaces: [tone.background, tone.card],
-            minContrast: 4.5,
-          ),
+      primaryText: tone.primaryText ?? primary,
       primaryControl: tone.primaryControl ?? primary,
       mutedControl: tone.mutedControl ?? tone.mutedForeground,
       placeholderText: tone.placeholderText ?? tone.mutedForeground,
@@ -217,12 +190,10 @@ class ZamThemeData {
   /// Creates a copy of this theme configuration with optional overridden fields.
   ///
   /// [extensions] replaces the whole set of extensions. When null, the copy
-  /// keeps this theme's extensions. [platform] pins the platform. When null,
-  /// the copy keeps [platformOverride].
+  /// keeps this theme's extensions.
   ZamThemeData copyWith({
     ZamColorTokens? colors,
     ZamTypographyTokens? typography,
-    ZamPlatform? platform,
     ZamIconSet? icons,
     ZamSpacingTokens? spacing,
     ZamRadiusTokens? radius,
@@ -235,8 +206,7 @@ class ZamThemeData {
   }) {
     return ZamThemeData(
       colors: colors ?? this.colors,
-      typography: typography ?? _typography,
-      platform: platform ?? platformOverride,
+      typography: typography ?? this.typography,
       icons: icons ?? this.icons,
       spacing: spacing ?? this.spacing,
       radius: radius ?? this.radius,
@@ -254,8 +224,7 @@ class ZamThemeData {
       identical(this, other) ||
       other is ZamThemeData &&
           other.colors == colors &&
-          other._typography == _typography &&
-          other.platformOverride == platformOverride &&
+          other.typography == typography &&
           other.icons == icons &&
           other.spacing == spacing &&
           other.radius == radius &&
@@ -269,8 +238,7 @@ class ZamThemeData {
   @override
   int get hashCode => Object.hash(
     colors,
-    _typography,
-    platformOverride,
+    typography,
     icons,
     spacing,
     radius,
@@ -349,11 +317,6 @@ class ZamThemeData {
   }
 
   /// Resolves the [ZamToastStyle] for a specific [brightness] and toast [variant].
-  ///
-  /// Under the iOS rules the toast is a surface tinted by the variant. Under
-  /// the Android rules it is a Material 3 snack bar: the palette's foreground
-  /// as an inverse surface, with the background as its text, and the variant
-  /// color on the icon where it keeps a 3:1 contrast.
   ZamToastStyle toastStyle(Brightness brightness, ZamToastVariant variant) {
     final scheme = palette(brightness);
     final baseColor = switch (variant) {
@@ -363,6 +326,13 @@ class ZamThemeData {
       ZamToastVariant.warning => scheme.status.warning,
       ZamToastVariant.progress => scheme.muted,
     };
+    final background = scheme.background.blend(baseColor, opacities.subtleTint);
+    final border = scheme.border.blend(baseColor, opacities.borderTint);
+    final foreground = ZamColorUtils.readableOn(background);
+    final subtleForeground = Color.alphaBlend(
+      foreground.withValues(alpha: opacities.subtleTint),
+      scheme.foreground.withValues(alpha: opacities.nearlyOpaque),
+    );
     final icon = switch (variant) {
       ZamToastVariant.success => icons.success,
       ZamToastVariant.error => icons.error,
@@ -371,31 +341,6 @@ class ZamThemeData {
       ZamToastVariant.progress => icons.info,
     };
 
-    if (platform == ZamPlatform.android) {
-      final inverse = scheme.foreground;
-      final onInverse = scheme.background;
-      return ZamToastStyle(
-        variant: variant,
-        background: inverse,
-        // An inverse surface needs no edge.
-        border: inverse,
-        foreground: onInverse,
-        subtleForeground: onInverse.withValues(alpha: opacities.nearlyOpaque),
-        icon: icon,
-        iconForeground: ZamColorUtils.contrastRatio(baseColor, inverse) >= 3
-            ? baseColor
-            : onInverse,
-        shadowColor: baseColor.withValues(alpha: opacities.borderTint),
-      );
-    }
-
-    final background = scheme.background.blend(baseColor, opacities.subtleTint);
-    final border = scheme.border.blend(baseColor, opacities.borderTint);
-    final foreground = ZamColorUtils.readableOn(background);
-    final subtleForeground = Color.alphaBlend(
-      foreground.withValues(alpha: opacities.subtleTint),
-      scheme.foreground.withValues(alpha: opacities.nearlyOpaque),
-    );
     return ZamToastStyle(
       variant: variant,
       background: background,

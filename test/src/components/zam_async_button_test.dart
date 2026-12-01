@@ -18,7 +18,7 @@ void main() {
         ZamAsyncButton(label: 'Save', onPressed: () => completer.future),
       );
 
-      await tester.tap(find.byType(ZamAsyncButton));
+      await tester.tap(find.text('Save'));
       await tester.pump();
 
       var button = tester.widget<ShadButton>(find.byType(ShadButton));
@@ -79,10 +79,10 @@ void main() {
         ),
       );
 
-      await tester.tap(find.byType(ZamAsyncButton));
-      await tester.tap(find.byType(ZamAsyncButton));
+      await tester.tap(find.text('Submit'));
+      await tester.tap(find.text('Submit'));
       await tester.pump();
-      await tester.tap(find.byType(ZamAsyncButton));
+      await tester.tap(find.text('Submit'));
 
       completer.complete();
       await tester.pump();
@@ -99,7 +99,7 @@ void main() {
         ZamAsyncButton(label: 'Save', onPressed: () => completer.future),
       );
 
-      await tester.tap(find.byType(ZamAsyncButton));
+      await tester.tap(find.text('Save'));
       await tester.pump();
 
       await tester.pumpApp(const SizedBox.shrink());
@@ -131,27 +131,4 @@ void main() {
       expect(tester.widget<ZamButton>(find.byType(ZamButton)).style, style);
     });
   });
-
-  group('ZamButtonSize deprecated aliases', () {
-    testWidgets('sm still renders the small height', (tester) async {
-      await tester.pumpApp(
-        const Column(
-          children: [
-            ZamButton(
-              label: 'Small',
-              onPressed: _noop,
-              size: ZamButtonSize.small,
-            ),
-          ],
-        ),
-      );
-
-      expect(
-        tester.getSize(find.byType(ShadButton)).height,
-        testTheme.metrics.compactButtonHeight,
-      );
-    });
-  });
 }
-
-void _noop() {}

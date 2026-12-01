@@ -11,9 +11,7 @@ abstract final class ZamColorUtils {
   /// Fully transparent color constant (`0x00000000`).
   static const transparent = Color(0x00000000);
 
-  /// A dark backdrop barrier color (`0xCC000000`), the dialog and sheet
-  /// default before 0.5.1. They now default to the platform scrim,
-  /// `ZamPlatformMetrics.modalBarrierColor`.
+  /// Tokenized modal and sheet backdrop barrier overlay color (`0xCC000000`).
   static const barrier = Color(0xCC000000);
 
   /// Returns black or white, whichever has the higher WCAG 2 contrast
@@ -23,14 +21,6 @@ abstract final class ZamColorUtils {
     final onWhite = 1.05 / (luminance + 0.05);
     final onBlack = (luminance + 0.05) / 0.05;
     return onBlack >= onWhite ? black : white;
-  }
-
-  /// The WCAG 2 contrast ratio of [a] and [b], from 1 to 21. Alpha is
-  /// ignored.
-  static double contrastRatio(Color a, Color b) {
-    final la = a.computeLuminance() + 0.05;
-    final lb = b.computeLuminance() + 0.05;
-    return la > lb ? la / lb : lb / la;
   }
 
   /// Linearly interpolates between [base] color and [overlay] by [amount].

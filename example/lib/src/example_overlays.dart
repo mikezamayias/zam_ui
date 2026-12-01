@@ -12,7 +12,7 @@ Future<void> _showExampleDialog(BuildContext context) {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const _CardTitle(
+              const ZamSectionHeader(
                 title: 'Fade-only dialog',
                 subtitle: 'No blur, focus stays inside until it closes.',
               ),
@@ -41,7 +41,7 @@ Future<void> _showExampleSheet(BuildContext context) {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const _CardTitle(
+            const ZamSectionHeader(
               title: 'Bottom sheet',
               subtitle: 'Swipe down, tap the barrier or go back to close.',
             ),

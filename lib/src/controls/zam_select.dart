@@ -8,13 +8,9 @@ part of '../controls.dart';
 /// when there is no room. In the list the arrow keys move between options,
 /// Enter picks the focused one, and Escape or a tap outside closes it.
 ///
-/// The closed field matches a framed [ZamTextField]: it is at least
-/// [ZamPlatformMetrics.fieldHeight] tall, 44 on iOS and 56 on Android, with
-/// a side padding of 12 on iOS and 16 on Android, and its text uses the
-/// `body` role. Each option is at least the platform's minimum tap target
-/// tall, with the content centred vertically. The field draws a hairline
-/// border in the palette's `mutedControl` role on the theme's medium radius,
-/// and the theme's focus ring while focused.
+/// The field is at least the theme's minimum tap target tall, and so is each
+/// option, with the content centred vertically. It draws a hairline border
+/// on the theme's medium radius and the theme's focus ring while focused.
 ///
 /// [value] is the source of truth: picking an option calls [onChanged], and
 /// the field shows the new option only once the parent passes it back as

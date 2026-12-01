@@ -312,11 +312,10 @@ void main() {
 
         final box = _box(tester);
         expect(box.color, palette.card);
-        // The test platform follows the Android rules, a stadium.
-        expect(box.borderRadius, testTheme.radius.pill);
+        expect(box.borderRadius, testTheme.radius.md);
         expect(
           box.border,
-          Border.fromBorderSide(testTheme.strokes.border(palette.mutedControl)),
+          Border.fromBorderSide(testTheme.strokes.border(palette.border)),
         );
         final icon = tester.widget<Icon>(
           find.byIcon(testTheme.icons.search!),
@@ -402,32 +401,5 @@ void main() {
       );
       expect(withSearch.hashCode, isNot(base.hashCode));
     });
-  });
-
-  group('ZamSearchField tap target', () {
-    for (final (platform, guideline) in [
-      (ZamPlatform.ios, iOSTapTargetGuideline),
-      (ZamPlatform.android, androidTapTargetGuideline),
-    ]) {
-      testWidgets('the field node covers the whole field on '
-          '${platform.name}', (tester) async {
-        final handle = tester.ensureSemantics();
-        await _pump(
-          tester,
-          _field(controller: TextEditingController(text: 'skills')),
-          theme: testTheme.copyWith(platform: platform),
-        );
-
-        final node = tester.getSemantics(find.byType(ZamTextField));
-        final minTapTarget = ZamPlatformMetrics.of(platform).minTapTarget;
-        expect(node.rect.height, greaterThanOrEqualTo(minTapTarget));
-        expect(
-          node.rect.width,
-          closeTo(tester.getSize(find.byType(ZamSearchField)).width, 0.01),
-        );
-        await expectLater(tester, meetsGuideline(guideline));
-        handle.dispose();
-      });
-    }
   });
 }

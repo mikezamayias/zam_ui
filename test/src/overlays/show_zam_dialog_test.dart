@@ -40,7 +40,7 @@ void main() {
       expect(find.text('page'), findsOneWidget);
     });
 
-    testWidgets('uses the platform scrim and no blur by default', (
+    testWidgets('uses the tokenized scrim and no blur by default', (
       tester,
     ) async {
       final host = OverlayHost(tester);
@@ -52,8 +52,7 @@ void main() {
       final barrier = tester.widget<ModalBarrier>(
         find.byType(ModalBarrier).last,
       );
-      // The Android M3 scrim in light, the test platform and mode.
-      expect(barrier.color, const Color(0x52000000));
+      expect(barrier.color, ZamColorUtils.barrier);
       expect(find.byType(BackdropFilter), findsNothing);
     });
 
@@ -158,10 +157,9 @@ void main() {
           context: host.context,
           builder: (context) => ZamDialogSurface(
             child: GestureDetector(
-              key: _content,
               behavior: HitTestBehavior.opaque,
               onTap: () => Navigator.of(context).pop('done'),
-              child: const SizedBox(width: 100, height: 100),
+              child: const SizedBox(key: _content, width: 100, height: 100),
             ),
           ),
         ).then((value) => result = value),
@@ -384,7 +382,6 @@ void main() {
           context: context,
           builder: (_) => const ZamDialogSurface(
             insetPadding: EdgeInsetsDirectional.only(start: 100, end: 20),
-            constraints: BoxConstraints(maxWidth: 2000),
             child: SizedBox(key: _content, width: 2000, height: 40),
           ),
         ),

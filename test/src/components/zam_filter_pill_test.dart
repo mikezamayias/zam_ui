@@ -57,7 +57,7 @@ void main() {
       await _pumpPill(tester, label: 'A');
 
       final pill = tester.getSize(find.byType(ZamFilterPill));
-      final minTarget = testTheme.metrics.minTapTarget;
+      final minTarget = testTheme.sizes.minTapTarget;
       expect(pill, Size(minTarget, minTarget));
     });
 
@@ -75,14 +75,10 @@ void main() {
       await _pumpPill(tester, label: 'All', textScale: 3);
 
       final pill = tester.getSize(find.byType(ZamFilterPill));
-      // The label's line box: its size times its line height, scaled.
-      final style = testTheme.typography.label(
-        tester.element(find.text('All')),
-      );
-      final line = style.fontSize! * style.height! * 3;
-      final padding = testTheme.spacing.xs * 2;
-      expect(pill.height, greaterThan(testTheme.metrics.minTapTarget));
-      expect(pill.height, closeTo(line + padding, 0.5));
+      final text = _glyphRect(tester, 'All').size;
+      final padding = testTheme.spacing(1.5) * 2;
+      expect(pill.height, greaterThan(testTheme.sizes.minTapTarget));
+      expect(pill.height, closeTo(text.height + padding, 0.5));
     });
   });
 }

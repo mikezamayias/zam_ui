@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zam_ui/zam_ui.dart';
@@ -26,21 +25,14 @@ void main() {
     WidgetTester tester, {
     TextDirection textDirection = TextDirection.ltr,
     Widget? home,
-    bool reduceMotion = false,
   }) async {
     await tester.pumpWidget(
       ZamApp(
         theme: testTheme,
         themeMode: ZamThemeMode.light,
         navigatorKey: navigatorKey,
-        // The builder sits above the navigator, as the platform's
-        // MediaQuery does.
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(disableAnimations: reduceMotion),
-          child: Directionality(textDirection: textDirection, child: child!),
-        ),
+        builder: (context, child) =>
+            Directionality(textDirection: textDirection, child: child!),
         home: home ?? _page('home'),
       ),
     );
@@ -599,159 +591,6 @@ void main() {
     }, variant: _android);
   });
 
-  group('ZamPageRoute dim', () {
-    const frame = ValueKey<String>('frame');
-
-    const white = Color(0xFFFFFFFF);
-
-    // Neither page paints a background, so every pixel shows the white
-    // behind the navigator, dimmed by any barrier in between.
-    Future<void> pumpTransparent(WidgetTester tester) async {
-      await tester.pumpWidget(
-        RepaintBoundary(
-          key: frame,
-          child: ZamApp(
-            backgroundColor: white,
-            theme: testTheme,
-            themeMode: ZamThemeMode.light,
-            navigatorKey: navigatorKey,
-            home: const SizedBox.expand(),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-    }
-
-    Future<Color> pixelAt(WidgetTester tester, Offset at) async {
-      final boundary = tester.renderObject<RenderRepaintBoundary>(
-        find.byKey(frame),
-      );
-      final bytes = (await tester.runAsync(() async {
-        final image = await boundary.toImage();
-        try {
-          return await image.toByteData();
-        } finally {
-          image.dispose();
-        }
-      }))!;
-      final i =
-          (at.dy.round() * boundary.size.width.round() + at.dx.round()) * 4;
-      return Color.fromARGB(
-        bytes.getUint8(i + 3),
-        bytes.getUint8(i),
-        bytes.getUint8(i + 1),
-        bytes.getUint8(i + 2),
-      );
-    }
-
-    double luminance(Color color) => color.computeLuminance();
-
-    testWidgets('iOS dims the page below only while the page slides in', (
-      tester,
-    ) async {
-      await pumpTransparent(tester);
-      const at = Offset(10, 300);
-      // The first page has settled too, so nothing dims it either.
-      final rest = await pixelAt(tester, at);
-      expect(rest, white);
-
-      unawaited(push<void>(tester, builder: (_) => const SizedBox.expand()));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 250));
-      // Mid push, the page below is dimmed.
-      expect(luminance(await pixelAt(tester, at)), lessThan(luminance(rest)));
-
-      await tester.pumpAndSettle();
-      // Once the page has settled, nothing dims it.
-      expect(await pixelAt(tester, at), white);
-    }, variant: _ios);
-
-    testWidgets('iOS dims the page below during the back swipe only', (
-      tester,
-    ) async {
-      await pumpTransparent(tester);
-      const at = Offset(10, 300);
-      final rest = await pixelAt(tester, at);
-      expect(rest, white);
-      unawaited(push<void>(tester, builder: (_) => const SizedBox.expand()));
-      await tester.pumpAndSettle();
-
-      final gesture = await tester.startGesture(const Offset(5, 300));
-      // The first move wins the drag, and the second moves the page.
-      await gesture.moveBy(const Offset(20, 0));
-      await gesture.moveBy(const Offset(100, 0));
-      await tester.pump();
-      expect(navigator().userGestureInProgress, isTrue);
-      expect(luminance(await pixelAt(tester, at)), lessThan(luminance(rest)));
-
-      // Once the page has settled after the release, nothing dims it.
-      await gesture.up();
-      await tester.pumpAndSettle();
-      expect(navigator().userGestureInProgress, isFalse);
-      expect(await pixelAt(tester, at), white);
-    }, variant: _ios);
-  });
-
-  group('ZamPageRoute with Reduce Motion', () {
-    for (final (name, variant) in [('iOS', _ios), ('Android', _android)]) {
-      testWidgets('$name shows and removes the page at once', (tester) async {
-        await pumpHome(tester, reduceMotion: true);
-        // The app's own entrance settles first, so only the route moves.
-        await tester.pumpAndSettle();
-        unawaited(push<void>(tester));
-        await tester.pump();
-
-        expect(leftOf(tester, 'next'), 0);
-        expect(topOf(tester, 'next'), 0);
-        expect(_opacityOf(tester, 'next'), 1);
-        expect(tester.hasRunningAnimations, isFalse);
-
-        navigator().pop();
-        await tester.pump();
-        expect(tester.hasRunningAnimations, isFalse);
-        await tester.pump();
-        expect(find.text('next'), findsNothing);
-        expect(find.text('home'), findsOneWidget);
-      }, variant: variant);
-
-      testWidgets('$name follows a Reduce Motion change after the push', (
-        tester,
-      ) async {
-        await pumpHome(tester);
-        unawaited(push<void>(tester));
-        await tester.pumpAndSettle();
-
-        await pumpHome(tester, reduceMotion: true);
-        navigator().pop();
-        await tester.pump();
-        expect(tester.hasRunningAnimations, isFalse);
-        await tester.pump();
-        expect(find.text('next'), findsNothing);
-      }, variant: variant);
-    }
-
-    testWidgets('the iOS back swipe still follows the finger and pops at '
-        'once on release', (tester) async {
-      await pumpHome(tester, reduceMotion: true);
-      await tester.pumpAndSettle();
-      unawaited(push<void>(tester));
-      await tester.pump();
-
-      final gesture = await tester.startGesture(const Offset(5, 300));
-      await gesture.moveBy(const Offset(500, 0));
-      await tester.pump();
-      expect(navigator().userGestureInProgress, isTrue);
-      expect(leftOf(tester, 'next'), inInclusiveRange(450, 500));
-
-      await gesture.up();
-      await tester.pump();
-      expect(tester.hasRunningAnimations, isFalse);
-      await tester.pump();
-      expect(find.text('next'), findsNothing);
-      expect(navigator().userGestureInProgress, isFalse);
-    }, variant: _ios);
-  });
-
   group('ZamApp default route', () {
     testWidgets('named routes slide on iOS and swipe back', (tester) async {
       await tester.pumpWidget(
@@ -774,38 +613,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('next'), findsNothing);
     }, variant: _ios);
-  });
-
-  group('ZamPageRoute platform override', () {
-    for (final (platform, duration) in [
-      (ZamPlatform.ios, const Duration(milliseconds: 500)),
-      (ZamPlatform.android, const Duration(milliseconds: 450)),
-    ]) {
-      testWidgets(
-        'follows a pinned ${platform.name} theme',
-        (tester) async {
-          await tester.pumpWidget(
-            ZamApp(
-              theme: testTheme.copyWith(platform: platform),
-              themeMode: ZamThemeMode.light,
-              navigatorKey: navigatorKey,
-              home: _page('home'),
-            ),
-          );
-          final route = ZamPageRoute<void>(builder: (_) => _page('next'));
-          navigator().push(route);
-          await tester.pumpAndSettle();
-
-          expect(route.transitionDuration, duration);
-          expect(route.barrierColor != null, platform == ZamPlatform.ios);
-        },
-        variant: TargetPlatformVariant.only(
-          platform == ZamPlatform.ios
-              ? TargetPlatform.android
-              : TargetPlatform.iOS,
-        ),
-      );
-    }
   });
 }
 
