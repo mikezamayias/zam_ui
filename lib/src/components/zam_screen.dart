@@ -31,19 +31,7 @@ class ZamScreen extends StatelessWidget {
 
     return SafeArea(
       bottom: safeBottom,
-      child: scrollable
-          ? Builder(
-              // A scrolling screen ends past the bottom padding, as a
-              // ListView does, so its last content clears the home
-              // indicator and a bar that floats over it.
-              builder: (context) => SingleChildScrollView(
-                padding: EdgeInsets.only(
-                  bottom: MediaQuery.paddingOf(context).bottom,
-                ),
-                child: content,
-              ),
-            )
-          : content,
+      child: scrollable ? SingleChildScrollView(child: content) : content,
     );
   }
 }

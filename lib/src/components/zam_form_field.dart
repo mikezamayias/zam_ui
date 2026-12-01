@@ -1,13 +1,6 @@
 part of '../components.dart';
 
-/// Form field layout wrapper managing label text, required indicator,
-/// description, and error messaging around an input child.
-///
-/// The label sits above the field on both platforms, in the `label` role.
-/// The description and the error sit below it in the `footnote` role, 13 on
-/// iOS and 12 on Android, as HIG footnotes and M3 supporting text. Pair it
-/// with a framed [ZamTextField] or a [ZamSelect] for the platform's field
-/// height.
+/// Form field layout wrapper managing label text, required indicator, description, and error messaging around an input child.
 class ZamFormField extends StatelessWidget {
   /// Creates a [ZamFormField].
   const ZamFormField({
@@ -37,7 +30,7 @@ class ZamFormField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.zam;
-    final palette = context.zamPalette;
+    final scheme = ShadTheme.of(context).colorScheme;
     final hasError = error != null && error!.isNotEmpty;
 
     return Column(
@@ -55,7 +48,7 @@ class ZamFormField extends StatelessWidget {
                 '*',
                 style: theme.typography.label(
                   context,
-                  color: palette.destructiveText,
+                  color: scheme.destructive,
                 ),
               ),
             ],
@@ -67,9 +60,9 @@ class ZamFormField extends StatelessWidget {
           SizedBox(height: theme.spacing.xs),
           Text(
             description!,
-            style: theme.typography.footnote(
+            style: theme.typography.caption(
               context,
-              color: palette.mutedForeground,
+              color: scheme.mutedForeground,
             ),
           ),
         ],
@@ -77,10 +70,7 @@ class ZamFormField extends StatelessWidget {
           SizedBox(height: theme.spacing.xs),
           Text(
             error!,
-            style: theme.typography.footnote(
-              context,
-              color: palette.destructiveText,
-            ),
+            style: theme.typography.caption(context, color: scheme.destructive),
           ),
         ],
       ],

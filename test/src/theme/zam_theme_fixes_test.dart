@@ -69,7 +69,10 @@ void main() {
         _theme(),
         isNot(
           _theme().copyWith(
-            typography: const ZamTypographyTokens(fontFamily: 'Other Sans'),
+            typography: const ZamTypographyTokens(
+              fontFamily: 'Test Sans',
+              bodySize: 15,
+            ),
           ),
         ),
       );
@@ -95,10 +98,116 @@ void main() {
     });
   });
 
+  group('ZamTypographyTokens scale', () {
+    testWidgets('defaults are unchanged', (tester) async {
+      const t = ZamTypographyTokens(fontFamily: 'x');
+      expect(t.displaySize, 28);
+      expect(t.bodySize, 14);
+      expect(t.monoLabelSize, 10);
+      expect(t.bodyLineHeight, 1.5);
+      expect(t.inputLineHeight, 1.58);
+      expect(t.regular, FontWeight.w400);
+      expect(t.semibold, FontWeight.w600);
+    });
+
+    test('the font defaults to the bundled Open Runde', () {
+      expect(
+        const ZamTypographyTokens().fontFamily,
+        'packages/zam_ui/Open Runde',
+      );
+    });
+
+    testWidgets('every style and shad text style uses one of two weights', (
+      tester,
+    ) async {
+      final styles = <TextStyle>[];
+      await tester.pumpApp(
+        Builder(
+          builder: (context) {
+            final t = testTheme.typography;
+            styles.addAll([
+              t.display(context),
+              t.screenTitle(context),
+              t.emptyTitle(context),
+              t.title(context),
+              t.body(context),
+              t.bodyLarge(context),
+              t.bodySmall(context),
+              t.label(context),
+              t.caption(context),
+              t.monoCaption(context),
+              t.monoCaps(context),
+            ]);
+            final shad = t.toShadTextTheme();
+            styles.addAll([
+              shad.h1Large,
+              shad.h1,
+              shad.h2,
+              shad.h3,
+              shad.h4,
+              shad.p,
+              shad.blockquote,
+              shad.table,
+              shad.list,
+              shad.lead,
+              shad.large,
+              shad.small,
+              shad.muted,
+            ]);
+            return const SizedBox();
+          },
+        ),
+      );
+      for (final style in styles) {
+        expect(
+          style.fontWeight,
+          anyOf(FontWeight.w400, FontWeight.w600),
+          reason: '$style',
+        );
+      }
+    });
+
+    test('shad component text roles use semibold, not 500', () {
+      final style = testTheme.toShadThemeData(Brightness.light).style;
+      for (final role in [
+        style.title,
+        style.label,
+        style.caption,
+        style.overline,
+      ]) {
+        expect(role.fontWeight, FontWeight.w600);
+      }
+      expect(style.title.fontSize, ShadStyleTokens.nova.title.fontSize);
+    });
+
+    testWidgets('overrides change the matching style', (tester) async {
+      late TextStyle body;
+      late TextStyle display;
+      final theme = testTheme.copyWith(
+        typography: const ZamTypographyTokens(
+          fontFamily: 'Test Sans',
+          bodySize: 20,
+          semibold: FontWeight.w700,
+        ),
+      );
+      await tester.pumpApp(
+        Builder(
+          builder: (context) {
+            body = theme.typography.body(context);
+            display = theme.typography.display(context);
+            return const SizedBox();
+          },
+        ),
+        theme: theme,
+      );
+      expect(body.fontSize, 20);
+      expect(display.fontWeight, FontWeight.w700);
+    });
+  });
+
   group('toast status colors', () {
     for (final brightness in Brightness.values) {
-      test('success, info, warning, error differ on iOS in $brightness', () {
-        final ios = testTheme.copyWith(platform: ZamPlatform.ios);
+      test('success, info, warning, error differ in $brightness', () {
         final backgrounds = [
           for (final v in [
             ZamToastVariant.success,
@@ -106,7 +215,7 @@ void main() {
             ZamToastVariant.warning,
             ZamToastVariant.error,
           ])
-            ios.toastStyle(brightness, v).background,
+            testTheme.toastStyle(brightness, v).background,
         ];
         expect(backgrounds.toSet(), hasLength(4));
       });
@@ -121,7 +230,7 @@ void main() {
   });
 
   group('ZamDialog', () {
-    testWidgets('message dialog uses the platform scrim', (tester) async {
+    testWidgets('message dialog uses ZamColorUtils.barrier', (tester) async {
       late BuildContext ctx;
       await tester.pumpApp(
         Builder(
@@ -136,8 +245,7 @@ void main() {
       final barrier = tester.widget<ModalBarrier>(
         find.byType(ModalBarrier).last,
       );
-      // The Android M3 scrim in light, the test platform and mode.
-      expect(barrier.color, const Color(0x52000000));
+      expect(barrier.color, ZamColorUtils.barrier);
     });
 
     testWidgets('confirmation dialog lays out on a wide screen', (

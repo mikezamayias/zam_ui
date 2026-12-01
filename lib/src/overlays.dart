@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:shad/shad.dart';
 import 'package:zam_ui/src/theme.dart';
 import 'package:zam_ui/src/tokens.dart';
+import 'package:zam_ui/src/utils.dart';
 
 part 'overlays/_zam_overlay_route.dart';
 part 'overlays/_zam_overlay_surface.dart';
@@ -34,15 +35,14 @@ part 'overlays/zam_tooltip.dart';
 /// inside the dialog and restores focus to the previous widget when it
 /// closes.
 ///
-/// [barrierColor] defaults to the platform scrim,
-/// [ZamPlatformMetrics.modalBarrierColor]. [barrierLabel] is the
-/// accessibility label of the barrier and defaults to shad's localized
-/// "Dismiss". [useRootNavigator] pushes the dialog onto the root navigator.
+/// [barrierLabel] is the accessibility label of the barrier and defaults to
+/// shad's localized "Dismiss". [useRootNavigator] pushes the dialog onto the
+/// root navigator.
 Future<T?> showZamDialog<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool barrierDismissible = true,
-  Color? barrierColor,
+  Color barrierColor = ZamColorUtils.barrier,
   String? barrierLabel,
   double barrierBlurSigma = 0,
   bool useRootNavigator = true,
@@ -51,16 +51,13 @@ Future<T?> showZamDialog<T>({
   assert(barrierBlurSigma >= 0, 'barrierBlurSigma must not be negative.');
   final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
   final scope = _ZamRouteScopeData.capture(context, navigator.context);
-  // Reduced motion shows the end state at once.
-  final duration = MediaQuery.disableAnimationsOf(context)
-      ? Duration.zero
-      : ZamDurationToken.short4.duration;
+  final duration = ZamDurationToken.short4.duration;
 
   return navigator.push<T>(
     _ZamOverlayRoute<T>(
       settings: routeSettings,
       barrierDismissible: barrierDismissible,
-      barrierColor: barrierColor ?? _zamModalBarrier(context),
+      barrierColor: barrierColor,
       barrierLabel:
           barrierLabel ?? ShadLocalizations.of(context).dialog.dismiss,
       transitionDuration: duration,
@@ -100,19 +97,8 @@ Future<T?> showZamDialog<T>({
 ///
 /// With [showDragHandle] a top or bottom sheet shows a handle that screen
 /// readers expose as a dismiss button. [useSafeArea] keeps the sheet out of
-/// the system bars. [barrierColor] defaults to the platform scrim,
-/// [ZamPlatformMetrics.modalBarrierColor], and [barrierLabel] to shad's
-/// localized "Dismiss".
-/// The sheet follows the platform rules of the theme
-/// ([ZamThemeData.platform]): its top corners take
-/// [ZamPlatformMetrics.sheetTopRadius], the handle takes
-/// [ZamPlatformMetrics.sheetHandleSize], and a top or bottom sheet is at most
-/// [ZamPlatformMetrics.sheetMaxWidth] wide, centered. On iOS the handle sits
-/// 5 below the top edge, as the iOS grabber does. On Android it sits in a
-/// 48 tall row above the content, as the Material 3 drag handle does.
-///
-/// The sheet slides in within 250 milliseconds. When the system asks to
-/// reduce motion, it appears and leaves at once.
+/// the system bars. [barrierLabel] defaults to shad's localized "Dismiss".
+/// When the system asks to reduce motion, the sheet fades instead of sliding.
 Future<T?> showZamSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -120,7 +106,7 @@ Future<T?> showZamSheet<T>({
   Color? backgroundColor,
   Color? borderColor,
   BorderRadiusGeometry? radius,
-  Color? barrierColor,
+  Color barrierColor = ZamColorUtils.barrier,
   String? barrierLabel,
   bool isDismissible = true,
   bool enableDrag = true,
@@ -142,25 +128,15 @@ Future<T?> showZamSheet<T>({
   final scope = _ZamRouteScopeData.capture(context, navigator.context);
   final motion = context.zam.motion;
   final label = barrierLabel ?? ShadLocalizations.of(context).dialog.dismiss;
-  final reduceMotion = MediaQuery.disableAnimationsOf(context);
-  // The emphasized curves, kept under 300 milliseconds.
-  final enter = (
-    duration: reduceMotion ? Duration.zero : ZamDurationToken.medium1.duration,
-    curve: motion.emphasizedDecelerated.curve,
-  );
-  final exit = (
-    duration: reduceMotion
-        ? Duration.zero
-        : motion.emphasizedAccelerated.duration,
-    curve: motion.emphasizedAccelerated.curve,
-  );
+  final enter = motion.emphasizedDecelerated;
+  final exit = motion.emphasizedAccelerated;
 
   // The frame slides itself, because a drag has to move it without the curve.
   return navigator.push<T>(
     _ZamOverlayRoute<T>(
       settings: routeSettings,
       barrierDismissible: isDismissible,
-      barrierColor: barrierColor ?? _zamModalBarrier(context),
+      barrierColor: barrierColor,
       barrierLabel: label,
       transitionDuration: enter.duration,
       reverseTransitionDuration: exit.duration,
@@ -184,7 +160,3 @@ Future<T?> showZamSheet<T>({
     ),
   );
 }
-
-/// The platform scrim for the theme and brightness of [context].
-Color _zamModalBarrier(BuildContext context) =>
-    context.zam.metrics.modalBarrierColor(context.zamPalette.brightness);

@@ -117,39 +117,4 @@ void main() {
       expect(find.byType(RawScrollbar), findsOneWidget);
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
   });
-
-  group('ZamScrollBehavior platform override', () {
-    ScrollPhysics physicsIn(BuildContext context) =>
-        ScrollConfiguration.of(context).getScrollPhysics(context);
-
-    testWidgets('a pinned iOS theme bounces on Android', (tester) async {
-      late ScrollPhysics physics;
-      await tester.pumpApp(
-        Builder(
-          builder: (context) {
-            physics = physicsIn(context);
-            return const SizedBox();
-          },
-        ),
-        theme: testTheme.copyWith(platform: ZamPlatform.ios),
-      );
-
-      expect(physics, isA<BouncingScrollPhysics>());
-    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
-
-    testWidgets('a pinned Android theme clamps on iOS', (tester) async {
-      late ScrollPhysics physics;
-      await tester.pumpApp(
-        Builder(
-          builder: (context) {
-            physics = physicsIn(context);
-            return const SizedBox();
-          },
-        ),
-        theme: testTheme.copyWith(platform: ZamPlatform.android),
-      );
-
-      expect(physics, isA<ClampingScrollPhysics>());
-    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
-  });
 }

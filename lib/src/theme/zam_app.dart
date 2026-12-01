@@ -9,12 +9,6 @@ part of '../theme.dart';
 /// brightness and a [DefaultTextStyle] with the theme's font family, font
 /// family fallback and foreground color, so unstyled [Text] uses the app
 /// font rather than the platform font.
-///
-/// It also sets the system bar style for the active brightness: a
-/// transparent status bar, an Android navigation bar filled with the page
-/// background, and dark icons on a light theme and light icons on a dark
-/// one. A screen that needs another style wraps itself in its own
-/// `AnnotatedRegion<SystemUiOverlayStyle>`, which wins over the app's.
 class ZamApp extends StatelessWidget {
   /// Creates a standard [ZamApp] with imperative navigation.
   const ZamApp({
@@ -194,49 +188,6 @@ class ZamApp extends StatelessWidget {
 
   final bool _router;
 
-  // The system bar style for a theme of [brightness] whose pages paint
-  // [background].
-  //
-  // Icons are dark on a light theme and light on a dark one, and on iOS the
-  // status bar text follows the same rule. The status bar is transparent,
-  // since Flutter draws behind it on every Android version.
-  //
-  // The navigation bar is filled with the page background. Below Android 15
-  // Flutter draws behind it only when the app opts into
-  // SystemUiMode.edgeToEdge, so a transparent bar shows the window
-  // background of the app's styles.xml. That follows the phone's light or
-  // dark mode, not the app's theme, and can hide the bar's icons.
-  //
-  // Where each field applies (Flutter 3.50, services/system_chrome.dart and
-  // the engine's android PlatformPlugin.java):
-  // * systemNavigationBarColor: "Only honored in Android versions O and
-  //   greater", and the engine skips it from API 35, so API 26 to 34.
-  // * systemNavigationBarDividerColor: "Only honored in Android versions P
-  //   and greater", skipped from API 35, so API 28 to 34.
-  // * systemNavigationBarIconBrightness: API 26 and up.
-  // * On Android 15 (API 35) and up the engine sets neither color, and an
-  //   app that targets API 35, as Flutter does by default, draws behind the
-  //   bar edge to edge (setSystemUIOverlayStyle docs: the colors "will not
-  //   work").
-  // An opaque bar gets no contrast scrim, so
-  // systemNavigationBarContrastEnforced stays unset.
-  static SystemUiOverlayStyle _systemUiOverlayStyle(
-    Brightness brightness,
-    Color background,
-  ) {
-    final light = brightness == Brightness.light;
-    final icons = light ? Brightness.dark : Brightness.light;
-    return SystemUiOverlayStyle(
-      statusBarColor: ZamColorUtils.transparent,
-      statusBarIconBrightness: icons,
-      // iOS reads the brightness of what lies behind the status bar.
-      statusBarBrightness: brightness,
-      systemNavigationBarColor: background,
-      systemNavigationBarDividerColor: background,
-      systemNavigationBarIconBrightness: icons,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final effectiveTheme = theme ?? ZamThemeData.fallback();
@@ -250,32 +201,21 @@ class ZamApp extends StatelessWidget {
     Widget scopedBuilder(BuildContext context, Widget? child) {
       final shadTheme = ShadTheme.of(context);
       final isDark = shadTheme.brightness == Brightness.dark;
-      final data = isDark ? effectiveDarkTheme : effectiveTheme;
       return ZamTheme(
-        data: data,
-        // The status bar draws over the app and the navigation bar takes the
-        // page background, with icons that read on the active brightness. A
-        // screen sets its own with an AnnotatedRegion<SystemUiOverlayStyle>
-        // below this one.
-        child: AnnotatedRegion<SystemUiOverlayStyle>(
-          value: _systemUiOverlayStyle(
-            shadTheme.brightness,
-            data.palette(shadTheme.brightness).background,
+        data: isDark ? effectiveDarkTheme : effectiveTheme,
+        // ShadApp sets only the text color, so without this an unstyled Text
+        // would use the platform font.
+        child: DefaultTextStyle.merge(
+          style: TextStyle(
+            fontFamily: shadTheme.textTheme.family,
+            fontFamilyFallback: shadTheme.textTheme.p.fontFamilyFallback,
+            color: shadTheme.colorScheme.foreground,
           ),
-          // ShadApp sets only the text color, so without this an unstyled
-          // Text would use the platform font.
-          child: DefaultTextStyle.merge(
-            style: TextStyle(
-              fontFamily: shadTheme.textTheme.family,
-              fontFamilyFallback: shadTheme.textTheme.p.fontFamilyFallback,
-              color: shadTheme.colorScheme.foreground,
-            ),
-            child: Builder(
-              builder: (context) =>
-                  builder?.call(context, child) ??
-                  child ??
-                  const SizedBox.shrink(),
-            ),
+          child: Builder(
+            builder: (context) =>
+                builder?.call(context, child) ??
+                child ??
+                const SizedBox.shrink(),
           ),
         ),
       );

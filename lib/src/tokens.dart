@@ -1,5 +1,4 @@
-import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform, listEquals;
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/widgets.dart';
 import 'package:shad/shad.dart';
 import 'package:zam_ui/src/utils.dart';
@@ -20,6 +19,4 @@ part 'tokens/zam_duration_token.dart';
 part 'tokens/zam_curve_token.dart';
 part 'tokens/zam_animation_token.dart';
 part 'tokens/zam_motion_tokens.dart';
-part 'tokens/zam_platform.dart';
-part 'tokens/zam_platform_metrics.dart';
 part 'tokens/zam_typography_tokens.dart';

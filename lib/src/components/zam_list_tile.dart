@@ -1,65 +1,6 @@
 part of '../components.dart';
 
-/// The spacing inside a list row that differs between the platforms. The
-/// row's side padding is ZamPlatformMetrics.listRowPadding.
-enum _ZamListLayout {
-  // cupertino/list_tile.dart, the notched (inset grouped) row:
-  // _kNotchedLeadingSize 30 and _kNotchedLeadingToTitle 12. With the 14
-  // side padding they put the text at 14 + 42, the separator insets of
-  // cupertino/list_section.dart.
-  ios(
-    leadingWidth: 30,
-    leadingGap: 12,
-    trailingGap: 8,
-  ),
-
-  // material/list_tile.dart _LisTileDefaultsM3: minLeadingWidth 24, and
-  // horizontalTitleGap 16 on both sides of the title.
-  android(
-    leadingWidth: 24,
-    leadingGap: 16,
-    trailingGap: 16,
-  );
-
-  const _ZamListLayout({
-    required this.leadingWidth,
-    required this.leadingGap,
-    required this.trailingGap,
-  });
-
-  static _ZamListLayout of(ZamPlatform platform) => switch (platform) {
-    ZamPlatform.ios => ios,
-    ZamPlatform.android => android,
-  };
-
-  final double leadingWidth;
-  final double leadingGap;
-  final double trailingGap;
-
-  /// The size of an icon in the leading slot: 24 under M3
-  /// (`material/list_tile.dart` leading icons), and 20 under iOS, which fits
-  /// the 30 point leading box with room around the glyph.
-  double iconSize(ZamThemeData theme) => switch (this) {
-    ios => theme.sizes.iconLg,
-    android => theme.sizes.iconXl,
-  };
-}
-
-/// A list row with a leading slot, a title, a subtitle and a trailing slot.
-///
-/// It follows the platform rules of the theme ([ZamThemeData.platform]):
-///
-/// * iOS: a row of an inset grouped list, at least
-///   [ZamPlatformMetrics.listRowHeight] tall, or
-///   [ZamPlatformMetrics.listRowWithSubtitleHeight] with a subtitle. A row
-///   with [onTap] and no [trailing] shows a chevron, because it opens
-///   something.
-/// * Android: a Material 3 list item, 56 tall or 72 with a subtitle, with the
-///   M3 side padding and no chevron.
-///
-/// Put rows in a [ZamListGroup], which draws the surface and the separators.
-/// A row outside a group can draw its own bottom divider with [showDivider]:
-/// inset to the text on iOS and full width on Android.
+/// List tile component displaying leading slot, title, subtitle, trailing slot, and optional bottom divider.
 class ZamListTile extends StatelessWidget {
   /// Creates a [ZamListTile].
   const ZamListTile({
@@ -84,12 +25,10 @@ class ZamListTile extends StatelessWidget {
   /// Optional subtitle text.
   final String? subtitle;
 
-  /// Optional leading widget, such as an icon. An icon takes the platform's
-  /// leading icon size.
+  /// Optional leading widget (icon/avatar).
   final Widget? leading;
 
-  /// Optional trailing widget, such as a value or a control. Text in it is
-  /// muted.
+  /// Optional trailing widget.
   final Widget? trailing;
 
   /// Tap callback for interactive tiles.
@@ -98,121 +37,71 @@ class ZamListTile extends StatelessWidget {
   /// Accessibility semantic label.
   final String? semanticLabel;
 
-  /// Custom padding, in place of the platform's row padding.
+  /// Custom padding.
   final EdgeInsetsGeometry? padding;
 
-  /// Whether to display a bottom divider. Leave it off inside a
-  /// [ZamListGroup], which draws its own separators.
+  /// Whether to display a bottom divider.
   final bool showDivider;
 
-  /// Whether to render with less vertical padding, down to the minimum tap
-  /// target height.
+  /// Whether to render in dense compact padding mode.
   final bool dense;
-
-  EdgeInsetsGeometry _padding(ZamThemeData theme) {
-    if (padding case final padding?) return padding;
-    final vertical = dense ? theme.spacing.xs : theme.spacing.sm;
-    return theme.metrics.listRowPadding.copyWith(
-      top: vertical,
-      bottom: vertical,
-    );
-  }
-
-  /// Where a separator below this row starts: at the text on iOS, and at the
-  /// edge on Android.
-  double _separatorIndent(ZamThemeData theme, TextDirection direction) {
-    if (theme.platform == ZamPlatform.android) return 0;
-    final layout = _ZamListLayout.of(theme.platform);
-    final resolved = _padding(theme).resolve(direction);
-    final start = direction == TextDirection.rtl
-        ? resolved.right
-        : resolved.left;
-    return start +
-        (leading != null ? layout.leadingWidth + layout.leadingGap : 0);
-  }
 
   @override
   Widget build(BuildContext context) {
     final theme = context.zam;
-    final metrics = theme.metrics;
     final scheme = ShadTheme.of(context).colorScheme;
-    final layout = _ZamListLayout.of(theme.platform);
-    final ios = theme.platform == ZamPlatform.ios;
-    final minHeight = dense
-        ? metrics.minTapTarget
-        : subtitle == null
-        ? metrics.listRowHeight
-        : metrics.listRowWithSubtitleHeight;
-    final bodyStyle = theme.typography.body(context);
+    final effectivePadding =
+        padding ?? (dense ? theme.insets.denseCard : theme.insets.tile);
 
-    final content = ConstrainedBox(
-      constraints: BoxConstraints(minHeight: minHeight),
-      child: Padding(
-        padding: _padding(theme),
-        child: Row(
-          children: [
-            if (leading != null) ...[
-              ConstrainedBox(
-                constraints: BoxConstraints(minWidth: layout.leadingWidth),
-                child: Center(
-                  widthFactor: 1,
-                  child: IconTheme.merge(
-                    data: IconThemeData(size: layout.iconSize(theme)),
-                    child: leading!,
-                  ),
-                ),
-              ),
-              SizedBox(width: layout.leadingGap),
-            ],
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _ZamWholeWords(child: Text(title, style: bodyStyle)),
-                  if (subtitle != null) ...[
-                    SizedBox(height: theme.spacing(0.5)),
-                    _ZamWholeWords(
-                      child: Text(
-                        subtitle!,
-                        style: theme.typography.subhead(
-                          context,
-                          color: scheme.mutedForeground,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            if (trailing != null) ...[
-              SizedBox(width: layout.trailingGap),
-              DefaultTextStyle.merge(
-                // iOS shows a trailing value in the body size, M3 one size
-                // down. Both mute it.
-                style: (ios ? bodyStyle : theme.typography.subhead(context))
-                    .copyWith(color: scheme.mutedForeground),
-                child: IconTheme.merge(
-                  data: IconThemeData(color: scheme.mutedForeground),
-                  child: trailing!,
-                ),
-              ),
-            ] else if (onTap != null && ios) ...[
-              SizedBox(width: layout.trailingGap),
-              // cupertino/list_tile.dart CupertinoListTileChevron: the
-              // chevron is as large as the body text.
-              Icon(
-                theme.icons.chevronRight,
-                size: bodyStyle.fontSize,
-                color: scheme.mutedForeground,
-              ),
-            ],
+    final content = Padding(
+      padding: effectivePadding,
+      child: Row(
+        children: [
+          if (leading != null) ...[
+            leading!,
+            SizedBox(width: theme.spacing(3)),
           ],
-        ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(title, style: theme.typography.body(context)),
+                if (subtitle != null) ...[
+                  SizedBox(height: theme.spacing(0.5)),
+                  Text(
+                    subtitle!,
+                    style: theme.typography.bodySmall(
+                      context,
+                      color: scheme.mutedForeground,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (trailing != null) ...[
+            SizedBox(width: theme.spacing(3)),
+            trailing!,
+          ] else if (onTap != null) ...[
+            SizedBox(width: theme.spacing.sm),
+            Icon(
+              theme.icons.chevronRight,
+              size: theme.sizes.iconSm,
+              color: scheme.mutedForeground,
+            ),
+          ],
+        ],
       ),
     );
 
-    return Column(
+    final direction = Directionality.of(context);
+    final resolvedPadding = effectivePadding.resolve(direction);
+    final startPadding = direction == TextDirection.rtl
+        ? resolvedPadding.right
+        : resolvedPadding.left;
+
+    final tile = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         if (onTap != null)
@@ -230,9 +119,13 @@ class ZamListTile extends StatelessWidget {
           content,
         if (showDivider)
           ZamDivider(
-            indent: _separatorIndent(theme, Directionality.of(context)),
+            indent: leading != null
+                ? startPadding + theme.sizes.iconMd + theme.spacing(3)
+                : startPadding,
           ),
       ],
     );
+
+    return tile;
   }
 }

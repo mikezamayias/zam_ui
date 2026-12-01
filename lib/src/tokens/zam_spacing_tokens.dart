@@ -1,5 +1,8 @@
 part of '../tokens.dart';
 
+// The numeric names stay for one release as deprecated getters, which is
+// deliberate even in a breaking version, so apps can migrate one call at a time.
+
 /// Spacing scale, the same scale as shad's [ShadSpacing].
 ///
 /// [ZamThemeData] passes it to shad, so one [step] size drives both.
